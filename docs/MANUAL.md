@@ -1,6 +1,6 @@
 # Single-Cell Auto Cropper — User Manual
 
-> Version: v13.0 (2026-12-27)  ·  Project root: `F:\切割脚本\`  ·  Platform: Windows 10/11 64-bit
+> Version: v13.1 (2026-12-27)  ·  Project root: `F:\切割脚本\`  ·  Platform: Windows 10/11 64-bit
 
 ---
 
@@ -247,11 +247,11 @@ The «高清增强» page enhances `<root>\<cell line>\切割\*.tif` image by im
 - **onedir folder shape**: the whole `CellCutter\` folder is about **4.0 GB** (`CellCutter.exe` 9.4 MB + `_internal\` with every dependency); **no unpacking to `%TEMP%`, zero temporary leftovers**; startup ≈ 11 s (including folder scan and ORT init; the old onefile took 43 s). A rebuild takes ≈ 8 minutes.
   - Distribution must carry the whole `CellCutter\` folder; copying only `CellCutter.exe` will not run.
   - The old 2.76 GB single-file exe is archived in `app\_backup_20261226_2335\` — do not use it (it fills the system drive).
-- A5000 real-machine acceptance: copy the whole `CellCutter\` folder to the new machine and run
+- **A5000 real-machine result (2026-12-27)**: on a real RTX A5000 machine, launching `app\CellCutter\CellCutter.exe` directly, the «高清增强» page showed backend `GPU (CUDA)` and a real enhancement run completed on the GPU. To re-verify or capture timing on another machine:
   ```bat
   python F:\切割脚本\app\src\verify_gpu_a5000.py F:\切割脚本\app\CellCutter\CellCutter.exe F:\单细胞切割\DLD（C型）\切割\1_cell2.tif
   ```
-  The script runs an onedir self-test + a real enhancement in an isolated folder, checks the backend is `GPU (CUDA)`, ≤2 s per image, output >5 MB, and writes `app\verify_gpu_a5000.json`.
+  The script runs an onedir self-test + a real enhancement in an isolated folder, checks the backend is `GPU (CUDA)`, per-image time ≤2 s, output >5 MB, and writes `app\verify_gpu_a5000.json`.
 
 **Usage notes**:
 - The page's parameters override the `enhance_*` config for that run only; to change defaults permanently, use «参数设置».
@@ -327,7 +327,7 @@ The script invokes PyInstaller to produce `F:\切割脚本\app\CellCropper.exe` 
   python F:\切割脚本\app\src\verify_embedded.py F:\切割脚本\app\CellCutter\CellCutter.exe F:\切割脚本\app\config.json F:\test单细胞切割
   python F:\切割脚本\app\src\verify_enhance.py F:\切割脚本\app\CellCutter\CellCutter.exe F:\切割脚本\app\config.json F:\test单细胞切割 F:\单细胞切割\DLD（C型）\切割\1_cell2.tif
   ```
-  The first copies the whole `CellCutter\` folder into an isolated directory, runs `--selftest`, compares the embedded config with `config.json` key by key and verifies the APPDATA override layer; the second additionally verifies the embedded LapSRN model, a real enhancement output >5 MB, that a second run does not overwrite files, and the «高清增强» page position in the navigation. You can also run `CellCutter\CellCutter.exe --selftest F:\切割脚本\selftest.json F:\test单细胞切割` and check `"ok": true`, `"enhance_model_ready": true`, `"enhance_onnx_ready": true` and `"enhance_backend_label"`. On an A5000 workstation also run `verify_gpu_a5000.py` to test the real GPU backend and timing.
+  The first copies the whole `CellCutter\` folder into an isolated directory, runs `--selftest`, compares the embedded config with `config.json` key by key and verifies the APPDATA override layer; the second additionally verifies the embedded LapSRN model, a real enhancement output >5 MB, that a second run does not overwrite files, and the «高清增强» page position in the navigation. You can also run `CellCutter\CellCutter.exe --selftest F:\切割脚本\selftest.json F:\test单细胞切割` and check `"ok": true`, `"enhance_model_ready": true`, `"enhance_onnx_ready": true` and `"enhance_backend_label"`. On an A5000 workstation run `verify_gpu_a5000.py` to capture GPU timing and write the pass/fail record (the `GPU (CUDA)` backend itself was verified on a real A5000 on 2026-12-27).
 - Common packaging pitfalls: (1) `_ctypes` needs `Library\bin\ffi-8.dll` / `ffi-7.dll` (`build_app.py` searches the Python folder and common Anaconda/Miniconda paths automatically and adds them with `--add-binary`; missing → clear error); (2) system matplotlib must not leak in (excluded with `--exclude-module`); (3) OpenCV 5.1's `dnn_superres` only accepts ONNX and cannot read TF `.pb`, hence pinned to 4.11; (4) OpenCV 4.11 on Windows cannot open model files under non-ASCII paths, so `enhance.py` first copies the model to an ASCII path in the system temp folder; (5) in onedir `sys._MEIPASS` points to `CellCutter\_internal`, and the embedded config / models / CUDA DLLs rely on it — distribute the whole folder; (6) `ort.get_available_providers()` listing CUDA only means the DLLs exist, not that the driver works — `enhance.py` probes with a 69-byte minimal ONNX graph to avoid false GPU positives; (7) CUDA DLLs live in `_internal\onnxruntime\capi` next to the ORT provider and are loaded via `os.add_dll_directory` + `ort.preload_dlls`; (8) a fully self-contained onefile exe (2.76 GB) was tried and abandoned: every start unpacked about 3.94 GB to `%TEMP%`, abnormal exits left it behind and filled the 200 GB system drive (archived in `_backup_20261226_2335\`).
 
 ---

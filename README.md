@@ -11,7 +11,7 @@ CellCutter takes 1024×1024 dual-channel fluorescence originals (blue = nucleus,
 - **Strict single-nucleus cropping** — 13 filter rules (nucleus area, solidity, isolation, mitochondria coverage, bi-lobed notch check, single-nucleus hard gate …). Every cell line uses the global strict profile by default.
 - **Non-destructive** — existing output files are never overwritten; the original-image folders are read-only.
 - **HD enhancement** — fluorescence denoise (non-local means) → red/blue channels processed independently with LapSRN ×8 (ONNX) → Lanczos resize to 1536×1536 → mild unsharp mask; uncompressed RGB TIFF output ≈ 7 MB per image, written to a sibling `高清切割` folder.
-- **GPU acceleration (optional)** — ONNX Runtime CUDAExecutionProvider with `auto` / `cpu` / `gpu` modes; falls back to CPU cleanly on machines without a supported NVIDIA driver.
+- **GPU acceleration (optional)** — ONNX Runtime CUDAExecutionProvider with `auto` / `cpu` / `gpu` modes; falls back to CPU cleanly on machines without a supported NVIDIA driver. Verified on a real RTX A5000 (2026-12-27): the HD enhancement page reports backend `GPU (CUDA)` and an enhancement run completed on the GPU.
 - **Editable configuration** — three-layer merge (built-in defaults → config file → `%APPDATA%\CellCutterApp\config.json` override) with a form and raw-JSON editor in the GUI; no rebuild needed.
 - **Robust batch runs** — a running job is never killed by minimising, locking the screen, or a bad image; per-image progress and an unbounded `job.log`.
 - **Offline** — no network access, no telemetry.
@@ -50,7 +50,7 @@ app/               Desktop app
   CellCutter\      Packaged onedir bundle (only CellCutter.exe is tracked in git;
                    the ~4 GB _internal\ folder is git-ignored — rebuild it locally)
 docs/
-  MANUAL.md        Full user manual (v13.0)
+  MANUAL.md        Full user manual (v13.1)
   screenshots/     UI captures & enhancement comparison
 requirements.txt   Pinned Python dependencies (Python 3.12, Windows x64)
 ```
@@ -110,7 +110,7 @@ Output files are named `<original>_cell<N>.tif` and never overwrite existing fil
 
 ## Documentation
 
-- **[docs/MANUAL.md](docs/MANUAL.md)** — full manual: directory layout, all 13 filtering rules, the complete parameter table, HD enhancement pipeline, rebuild & acceptance instructions, and FAQ (v13.0).
+- **[docs/MANUAL.md](docs/MANUAL.md)** — full manual: directory layout, all 13 filtering rules, the complete parameter table, HD enhancement pipeline, rebuild & acceptance instructions, and FAQ (v13.1).
 
 ## Contributors
 
