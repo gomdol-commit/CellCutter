@@ -10,7 +10,6 @@
 *.jpg binary
 *.jpeg binary
 *.ico binary
-*.miora binary
 *.tif binary
 *.tiff binary
 *.pb binary

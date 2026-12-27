@@ -1,6 +1,6 @@
 # Single-Cell Auto Cropper — User Manual
 
-> Version: v13.2 (2026-12-27)  ·  Project root: `F:\切割脚本\`  ·  Platform: Windows 10/11 64-bit
+> Version: v13.3 (2026-12-27)  ·  Project root: the repository root (clone anywhere)  ·  Platform: Windows 10/11 64-bit
 
 ---
 
@@ -16,7 +16,7 @@ Automatically crops 1024×1024 red/blue fluorescence originals into fixed-size s
 ## 2. Directory layout
 
 ```
-F:\切割脚本\                        ← project root (this repo)
+<repo root>\                      ← project root (this repo, cloned anywhere)
 ├─ cli\                             ← CLI source + configs
 │   ├─ cell_cropper.py              ← core algorithm (segmentation / assignment / strict filters / crop)
 │   ├─ run.py                       ← interactive entry (drag the root folder in)
@@ -37,14 +37,16 @@ F:\切割脚本\                        ← project root (this repo)
 ├─ docs\
 │   ├─ MANUAL.md                    ← this file
 │   └─ screenshots\                 ← UI screenshots + enhancement before/after
+├─ examples\
+│   └─ DLD（C型）\                  ← minimal sample: 原图\101.tif + its 8 reference crops in 切割\
 ├─ requirements.txt                 ← pinned Python dependencies
-└─ (git-ignored / local: _venv_app\ , _tmp_shot\ , app\CellCutter\ , **\_stage\ , **\_build_tmp\ )
+└─ (git-ignored / local: .venv\ , _venv_app\ , _tmp_shot\ , app\CellCutter\_internal\ , **\_stage\ , **\_build_tmp\ )
 ```
 
-Data directory example (any root works; `F:\test单细胞切割` used as an example):
+Data directory example (any root works; `D:\data\cells` is used as a placeholder throughout this manual):
 
 ```
-F:\test单细胞切割\
+D:\data\cells\
 ├─ DLD（C型）\
 │   ├─ 原图\      ← 1.tif  2.tif  3.tif  4.tif  5.tif  (read-only, never modified)
 │   ├─ 切割\      ← program output: 1_cell1.tif  1_cell2.tif …
@@ -63,7 +65,7 @@ F:\test单细胞切割\
 
 ### Option A (recommended): desktop APP `CellCutter\`
 
-1. Double-click `F:\切割脚本\app\CellCutter\CellCutter.exe` (the whole `CellCutter\` folder must be kept together).
+1. Double-click `app\CellCutter\CellCutter.exe` (the whole `CellCutter\` folder must be kept together).
 2. The app opens a dark 1440×920 standalone window (based on the local Edge in app mode — no address bar or tabs) and remembers the last folder used.
 3. Five pages (left navigation):
 
@@ -79,22 +81,22 @@ F:\test单细胞切割\
 5. Data locations: window settings (recent folders) in `%APPDATA%\CellCutterApp\settings.json`; user parameter overrides in `%APPDATA%\CellCutterApp\config.json`; program output log `app.log`; full job log `job.log` (appended every run, per-image `[START]`/`[DONE]`/`[ERROR]` with timestamps, no truncation).
 6. Extra start-up switches:
    - `CellCutter\CellCutter.exe --webview`: use a pywebview (WebView2) window (needs a working system WebView2; falls back to Edge mode automatically);
-   - `CellCutter\CellCutter.exe --selftest result.json F:\test单细胞切割`: windowless self-test, writes scan results to JSON;
+   - `CellCutter\CellCutter.exe --selftest result.json D:\data\cells`: windowless self-test, writes scan results to JSON;
    - `CellCutter\CellCutter.exe --headless`: start only the local server, no window (for automated acceptance).
 
-> `CellCutter\` has `F:\切割脚本\app\config.json` embedded as `_internal\config.json`. Copy the **whole folder** anywhere to run; no external `config.json` is needed beside it, and it never unpacks to `%TEMP%`. The APP and the CLI share the same segmentation algorithm and the same configuration layering (defaults + `%APPDATA%\CellCutterApp\config.json` user override layer); outputs are identical.
+> `CellCutter\` has `app\config.json` embedded as `_internal\config.json`. Copy the **whole folder** anywhere to run; no external `config.json` is needed beside it, and it never unpacks to `%TEMP%`. The APP and the CLI share the same segmentation algorithm and the same configuration layering (defaults + `%APPDATA%\CellCutterApp\config.json` user override layer); outputs are identical.
 
 ### Option B: double-click the CLI exe `CellCropper.exe`
 
-1. Open `F:\切割脚本\app\`, double-click `CellCropper.exe` (build it first with `cli\build_exe.py` if missing).
-2. Drag the **original-image root** (e.g. `F:\test单细胞切割`) into the black console window and press Enter.
+1. Open `app\`, double-click `CellCropper.exe` (build it first with `cli\build_exe.py` if missing).
+2. Drag the **original-image root** (e.g. `D:\data\cells`) into the black console window and press Enter.
 3. The program walks every cell line's `原图` folder under the root and creates/writes `切割` beside it.
 
 ### Option C: pass command-line arguments to the exe
 
 ```bat
-"F:\切割脚本\app\CellCropper.exe" "F:\test单细胞切割"
-"F:\切割脚本\app\CellCropper.exe" "F:\test单细胞切割" --cell-line HCT116
+"app\CellCropper.exe" "D:\data\cells"
+"app\CellCropper.exe" "D:\data\cells" --cell-line HCT116
 ```
 
 | Argument | Meaning |
@@ -105,10 +107,10 @@ F:\test单细胞切割\
 ### Option D: run from source (development / parameter tuning)
 
 ```bat
-"C:\ProgramData\anaconda3\python.exe" "F:\切割脚本\cli\cell_cropper.py" "F:\test单细胞切割"
+.venv\Scripts\python.exe cli\cell_cropper.py "D:\data\cells"
 ```
 
-Or double-click `F:\切割脚本\cli\run_crop.bat` and drag the root folder in when prompted.
+Or double-click `cli\run_crop.bat` and drag the root folder in when prompted.
 
 ---
 
@@ -281,57 +283,59 @@ The comparison-report feature has been removed; results are simply in `<root>\<c
 
 ### 10.0 Reproducing from scratch (after cloning the repo)
 
-Clone the repo to any directory (here `F:\CellCutter`), create an isolated Python 3.12 virtual environment and install the dependencies:
+Clone the repo to any directory, create an isolated Python 3.12 virtual environment and install the dependencies:
 
 ```bat
-git clone https://github.com/HuiyongWang789/CellCutter.git F:\CellCutter
-cd /d F:\CellCutter
-"C:\ProgramData\anaconda3\python.exe" -m venv .venv
+git clone https://github.com/HuiyongWang789/CellCutter.git CellCutter
+cd /d CellCutter
+py -3.12 -m venv .venv
 .venv\Scripts\python.exe -m pip install -r requirements.txt
 ```
 
-Then build as in 10.2 (replace `_venv_app` with `.venv` and `F:\切割脚本` with the clone folder) and verify with:
+(If the `py` launcher is unavailable, use `python -m venv .venv` with a Python 3.12 interpreter. Every command below is written relative to the repo root.)
+
+Then build as in 10.2 and verify with:
 
 ```bat
 .venv\Scripts\python.exe app\src\build_app.py
-.venv\Scripts\python.exe app\src\verify_embedded.py app\CellCutter\CellCutter.exe app\config.json F:\test单细胞切割
-.venv\Scripts\python.exe app\src\verify_enhance.py app\CellCutter\CellCutter.exe app\config.json F:\test单细胞切割 F:\单细胞切割\DLD（C型）\切割\1_cell2.tif
+.venv\Scripts\python.exe app\src\verify_embedded.py app\CellCutter\CellCutter.exe app\config.json "D:\data\cells"
+.venv\Scripts\python.exe app\src\verify_enhance.py app\CellCutter\CellCutter.exe app\config.json "D:\data\cells" "D:\data\cells\DLD（C型）\切割\1_cell2.tif"
 ```
 
 - All dependencies are pinned in `requirements.txt` (pywebview, numpy, pillow, `opencv-contrib-python==4.11.0.86`, onnx, onnxruntime-gpu 1.26.0 plus the CUDA/cuDNN wheels, PyInstaller); installation is about 2.5 GB.
 - `build_app.py` locates `ffi-8.dll` / `ffi-7.dll` automatically (`sys.base_prefix`, `sys.prefix`, the Python folder, then common Anaconda/Miniconda paths); if not found it stops with a clear error — no hard-coded drive letter.
-- The acceptance data `F:\test单细胞切割` and `...\1_cell2.tif` are local test data and not in the repo; on another machine substitute your own folder and a single-cell image.
+- `examples\` in the repo is a minimal smoke-test sample: `examples\DLD（C型）\原图\101.tif` plus the 8 reference crops in `examples\DLD（C型）\切割\`. `CellCutter` is non-destructive, so running `.venv\Scripts\python.exe cli\cell_cropper.py examples` skips the 8 existing files; delete them first to regenerate (fresh outputs are byte-identical). The acceptance commands above need a full-sized root — on another machine substitute your own folder (`D:\data\cells`) and a single-cell image.
 - UI screenshots live in `docs\screenshots\`: `overview.png` / `run.png` / `enhance.png` / `config.png` (captured on v1.2.0) and `enhance_compare.png` (before/after enhancement). The regression script `app\src\check_regression.py` re-checks the 8 thresholds after any change.
 
 ### 10.1 CLI `CellCropper.exe`
 
 ```bat
-"F:\切割脚本\_venv_app\Scripts\python.exe" "F:\切割脚本\cli\build_exe.py"
+.venv\Scripts\python.exe cli\build_exe.py
 ```
 
-The script invokes PyInstaller to produce `F:\切割脚本\app\CellCropper.exe` and copies `config.json` beside it. The build takes ≈ 2 minutes; then run a self-test:
+The script invokes PyInstaller to produce `app\CellCropper.exe` and copies `config.json` beside it. The build takes ≈ 2 minutes; then run a self-test:
 
 ```bat
-"F:\切割脚本\app\CellCropper.exe" --help
+app\CellCropper.exe --help
 ```
 
 ### 10.2 Desktop APP `CellCutter\`
 
 ```bat
-"F:\切割脚本\_venv_app\Scripts\python.exe" "F:\切割脚本\app\src\build_app.py"
+.venv\Scripts\python.exe app\src\build_app.py
 ```
 
-- `_venv_app` is a clean virtual environment used only for packaging (pywebview, numpy, `opencv-contrib-python==4.11.0.86`, pillow, `onnxruntime-gpu[cuda,cudnn]==1.26.0`, `onnx==1.18.0`, PyInstaller); it does **not** inherit the rest of Anaconda, so unrelated packages such as torch are not pulled in. A fresh clone's `.venv` from 10.0 is equivalent — replace `_venv_app` with `.venv` in the commands below.
+- `.venv` is the clean virtual environment created in 10.0 (on the build machine it was named `_venv_app`). It holds only the packaging dependencies (pywebview, numpy, `opencv-contrib-python==4.11.0.86`, pillow, `onnxruntime-gpu[cuda,cudnn]==1.26.0`, `onnx==1.18.0`, PyInstaller) and does **not** inherit the rest of Anaconda, so unrelated packages such as torch are not pulled in.
 - Before building, `build_app.py` copies the latest `cell_cropper.py`, `enhance.py`, `src\web\`, `src\main.py`, `models\LapSRN_x8.pb`, `models\LapSRN_x8.onnx` and `app\config.json` into `_stage`, then produces the `CellCutter\` folder with `--onedir`, embedding `config.json`, both models, ONNX Runtime and all CUDA/cuDNN DLLs into `_internal`. To regenerate the ONNX model:
   ```bat
-  "F:\切割脚本\_venv_app\Scripts\python.exe" "F:\切割脚本\app\src\convert_lapsrn.py" "F:\切割脚本\app\src\models\LapSRN_x8.pb" "F:\切割脚本\app\src\models\LapSRN_x8.onnx"
+  .venv\Scripts\python.exe app\src\convert_lapsrn.py app\src\models\LapSRN_x8.pb app\src\models\LapSRN_x8.onnx
   ```
 - Acceptance after building (embedded onedir + layered regression):
   ```bat
-  python F:\切割脚本\app\src\verify_embedded.py F:\切割脚本\app\CellCutter\CellCutter.exe F:\切割脚本\app\config.json F:\test单细胞切割
-  python F:\切割脚本\app\src\verify_enhance.py F:\切割脚本\app\CellCutter\CellCutter.exe F:\切割脚本\app\config.json F:\test单细胞切割 F:\单细胞切割\DLD（C型）\切割\1_cell2.tif
+  .venv\Scripts\python.exe app\src\verify_embedded.py app\CellCutter\CellCutter.exe app\config.json "D:\data\cells"
+  .venv\Scripts\python.exe app\src\verify_enhance.py app\CellCutter\CellCutter.exe app\config.json "D:\data\cells" "D:\data\cells\DLD（C型）\切割\1_cell2.tif"
   ```
-  The first copies the whole `CellCutter\` folder into an isolated directory, runs `--selftest`, compares the embedded config with `config.json` key by key and verifies the APPDATA override layer; the second additionally verifies the embedded LapSRN model, a real enhancement output >5 MB, that a second run does not overwrite files, and the «高清增强» page position in the navigation. You can also run `CellCutter\CellCutter.exe --selftest F:\切割脚本\selftest.json F:\test单细胞切割` and check `"ok": true`, `"enhance_model_ready": true`, `"enhance_onnx_ready": true` and `"enhance_backend_label"`. On an A5000 workstation run `verify_gpu_a5000.py` to capture GPU timing and write the pass/fail record (the `GPU (CUDA)` backend itself was verified on a real A5000 on 2026-12-27).
+  The first copies the whole `CellCutter\` folder into an isolated directory, runs `--selftest`, compares the embedded config with `config.json` key by key and verifies the APPDATA override layer; the second additionally verifies the embedded LapSRN model, a real enhancement output >5 MB, that a second run does not overwrite files, and the «高清增强» page position in the navigation. You can also run `app\CellCutter\CellCutter.exe --selftest selftest.json "D:\data\cells"` and check `"ok": true`, `"enhance_model_ready": true`, `"enhance_onnx_ready": true` and `"enhance_backend_label"`. On an A5000 workstation run `verify_gpu_a5000.py` to capture GPU timing and write the pass/fail record (the `GPU (CUDA)` backend itself was verified on a real A5000 on 2026-12-27).
 - Common packaging pitfalls: (1) `_ctypes` needs `Library\bin\ffi-8.dll` / `ffi-7.dll` (`build_app.py` searches the Python folder and common Anaconda/Miniconda paths automatically and adds them with `--add-binary`; missing → clear error); (2) system matplotlib must not leak in (excluded with `--exclude-module`); (3) OpenCV 5.1's `dnn_superres` only accepts ONNX and cannot read TF `.pb`, hence pinned to 4.11; (4) OpenCV 4.11 on Windows cannot open model files under non-ASCII paths, so `enhance.py` first copies the model to an ASCII path in the system temp folder; (5) in onedir `sys._MEIPASS` points to `CellCutter\_internal`, and the embedded config / models / CUDA DLLs rely on it — distribute the whole folder; (6) `ort.get_available_providers()` listing CUDA only means the DLLs exist, not that the driver works — `enhance.py` probes with a 69-byte minimal ONNX graph to avoid false GPU positives; (7) CUDA DLLs live in `_internal\onnxruntime\capi` next to the ORT provider and are loaded via `os.add_dll_directory` + `ort.preload_dlls`; (8) a fully self-contained onefile exe (2.76 GB) was tried and abandoned: every start unpacked about 3.94 GB to `%TEMP%`, abnormal exits left it behind and filled the 200 GB system drive (archived in `_backup_20261226_2335\`).
 
 ---

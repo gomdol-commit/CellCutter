@@ -54,8 +54,10 @@ app/               Desktop app
   CellCutter\      Packaged onedir bundle (only CellCutter.exe is tracked in git;
                    the ~4 GB _internal\ folder is git-ignored — rebuild it locally)
 docs/
-  MANUAL.md        Full user manual (v13.2)
-  screenshots/     UI captures & enhancement comparison
+  MANUAL.md        Full user manual (v13.3)
+  screenshots/     UI captures, cropping demo & enhancement comparison
+examples/
+  DLD（C型）/      Minimal sample: 原图\101.tif + its 8 reference crops in 切割\
 requirements.txt   Pinned Python dependencies (Python 3.12, Windows x64)
 ```
 
@@ -72,17 +74,19 @@ Pick the image root folder in **概览**, then run **运行切割** or **高清�
 **From source** (Python 3.12):
 
 ```bat
-git clone https://github.com/HuiyongWang789/CellCutter.git F:\CellCutter
-cd /d F:\CellCutter
-"C:\ProgramData\anaconda3\python.exe" -m venv .venv
+git clone https://github.com/HuiyongWang789/CellCutter.git CellCutter
+cd /d CellCutter
+py -3.12 -m venv .venv
 .venv\Scripts\python.exe -m pip install -r requirements.txt
 
-:: CLI on a data root
-.venv\Scripts\python.exe cli\cell_cropper.py "F:\test单细胞切割"
+:: CLI on the bundled example (one 1024×1024 original -> 8 single-cell crops)
+.venv\Scripts\python.exe cli\cell_cropper.py examples
 
 :: Desktop app from source
 .venv\Scripts\python.exe app\src\main.py
 ```
+
+(No `py` launcher? Use `python -m venv .venv` with a Python 3.12 interpreter.) The bundled `examples\` already contains the 8 reference crops, and CellCutter never overwrites existing files — delete `examples\DLD（C型）\切割\*.tif` first if you want to watch them being regenerated (the result is byte-identical).
 
 **Rebuild the packaged app** (≈ 8 minutes, `--onedir`):
 
@@ -90,15 +94,15 @@ cd /d F:\CellCutter
 .venv\Scripts\python.exe app\src\build_app.py
 ```
 
-**Verification** (after any change):
+**Verification** (after any change; `D:\data\cells` stands for your own data root, laid out as under [Data convention](#data-convention)):
 
 ```bat
-.venv\Scripts\python.exe app\src\verify_embedded.py app\CellCutter\CellCutter.exe app\config.json "F:\test单细胞切割"
-.venv\Scripts\python.exe app\src\verify_enhance.py app\CellCutter\CellCutter.exe app\config.json "F:\test单细胞切割" "F:\单细胞切割\DLD（C型）\切割\1_cell2.tif"
-.venv\Scripts\python.exe app\src\check_regression.py "F:\test单细胞切割\DLD(C型)\切割"
+.venv\Scripts\python.exe app\src\verify_embedded.py app\CellCutter\CellCutter.exe app\config.json "D:\data\cells"
+.venv\Scripts\python.exe app\src\verify_enhance.py app\CellCutter\CellCutter.exe app\config.json "D:\data\cells" "D:\data\cells\DLD（C型）\切割\1_cell2.tif"
+.venv\Scripts\python.exe app\src\check_regression.py "D:\data\cells\DLD（C型）\切割"
 ```
 
-`F:\test单细胞切割` and the sample TIFF are local test data and not part of the repository — substitute your own folders.
+These checks need a full-sized dataset; the bundled `examples\` is only a smoke-test sample (the original behind the cropping demo below), so substitute your own folders.
 
 ## Data convention
 
@@ -114,13 +118,19 @@ Output files are named `<original>_cell<N>.tif` and never overwrite existing fil
 
 ## Documentation
 
-- **[docs/MANUAL.md](docs/MANUAL.md)** — full manual: directory layout, all 13 filtering rules, the complete parameter table, HD enhancement pipeline, rebuild & acceptance instructions, and FAQ (v13.2).
+- **[docs/MANUAL.md](docs/MANUAL.md)** — full manual: directory layout, all 13 filtering rules, the complete parameter table, HD enhancement pipeline, rebuild & acceptance instructions, and FAQ (v13.3).
 
 ## Contributors
 
 - **HuiyongWang789** — author & maintainer
 
 See [CONTRIBUTORS.md](CONTRIBUTORS.md) for details.
+
+## Third-party
+
+- **LapSRN** (×8 super-resolution) — the `LapSRN_x8.pb` weights come from the TensorFlow [TF-LAPSRN](https://github.com/fannymonori/TF-LAPSRN) implementation (Apache-2.0); `app\src\convert_lapsrn.py` converts them to `LapSRN_x8.onnx`.
+- **ONNX Runtime** — MIT License.
+- **OpenCV** (`opencv-contrib-python`) — Apache-2.0.
 
 ## License
 
