@@ -115,7 +115,6 @@ Output files are named `<original>_cell<N>.tif` and never overwrite existing fil
 ## Contributors
 
 - **HuiyongWang789** — author & maintainer
-- **DeepSeek-V4.1-Flash** — AI pair-programmer (implementation, packaging, verification, documentation)
 
 See [CONTRIBUTORS.md](CONTRIBUTORS.md) for details.
 
