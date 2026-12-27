@@ -1,0 +1,15 @@
+# Python
+__pycache__/
+*.pyc
+
+# Local tooling / temp
+_venv_app/
+_tmp_shot/
+
+# Build artifacts / packaged output (large binaries, not source)
+切割软件/CellCutter/
+_internal/
+dist/
+build/
+**/_stage/
+**/_build_tmp/

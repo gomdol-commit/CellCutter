@@ -1,0 +1,41 @@
+{
+  "default_base_size": 384,
+  "blue_threshold": 25,
+  "blue_sure_distance": 3.0,
+  "min_nucleus_area": 1500,
+  "max_nucleus_area": 20000,
+  "min_neighbor_distance": 125,
+  "min_solidity": 0.40,
+  "red_min_threshold": 30,
+  "min_mito_pixels": 150,
+  "min_own_mito_pixels": 500,
+  "min_blue_ratio": 0.012,
+  "min_red_blue_ratio": 0.30,
+  "mito_near_dilation": 20,
+  "min_mito_sectors": 8,
+  "max_nucleus_area_ratio": 0.22,
+  "max_defect_depth": 17.0,
+  "max_defect_ratio": 0.14,
+  "min_blue_component_area": 300,
+  "max_second_blue_ratio": 0.05,
+  "min_crop_solidity": 0.0,
+  "max_mito_distance": 40,
+  "crop_margin": 4,
+  "border_exclusion": true,
+  "enhance_output_dir": "高清切割",
+  "enhance_target_size": 1536,
+  "enhance_denoise": "medium",
+  "enhance_sharpness": 0.30,
+  "enhance_use_sr": true,
+  "enhance_backend": "auto",
+  "cell_line_overrides": {
+    "HCT116": {
+      "max_mito_distance": 25,
+      "mito_near_dilation": 8
+    },
+    "SW480": {
+      "max_nucleus_area": 13000,
+      "min_solidity": 0.90
+    }
+  }
+}

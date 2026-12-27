@@ -1,0 +1,1042 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>CellCutter</title>
+<link rel="icon" type="image/x-icon" href="/favicon.ico">
+<link rel="icon" type="image/png" href="/icon.png">
+<style>
+  :root {
+    --navy: #081a45;
+    --navy-2: #0c2055;
+    --ink: #1a2a6b;
+    --text: #22305e;
+    --muted: #7b87b3;
+    --line: #e3e9fb;
+    --bg: #eef1fb;
+    --card: rgba(255, 255, 255, .94);
+    --brand: #4f6ef7;
+    --violet: #7c5cf5;
+    --grad: linear-gradient(135deg, #5b6ef6, #8360f5);
+    --grad-2: linear-gradient(135deg, #4b7bfa, #6f5cf6);
+    --ok: #22c55e;
+    --warn: #f59e0b;
+    --danger: #ef4444;
+    --radius: 14px;
+    --shadow: 0 6px 18px rgba(30, 50, 140, .08);
+  }
+  * { box-sizing: border-box; }
+  html, body { height: 100%; margin: 0; }
+  body {
+    background: var(--bg);
+    color: var(--text);
+    font-family: "Microsoft YaHei UI", "Segoe UI", "PingFang SC", "Microsoft YaHei", sans-serif;
+    font-size: 14px;
+    overflow: hidden;
+  }
+  .app { display: flex; height: 100%; }
+
+  /* ===================== sidebar ===================== */
+  .sidebar {
+    width: 220px; flex: 0 0 auto; position: relative; overflow: hidden;
+    background: linear-gradient(180deg, #081739 0%, #0c1e55 42%, #1c2f86 78%, #3a56d8 100%);
+    display: flex; flex-direction: column;
+    color: #e8eeff;
+  }
+  .sidebar::after {
+    content: ""; position: absolute; inset: 0; pointer-events: none;
+    background:
+      radial-gradient(360px 260px at 20% 100%, rgba(110, 140, 255, .45), transparent 70%),
+      radial-gradient(220px 200px at 90% 82%, rgba(160, 110, 255, .35), transparent 70%);
+  }
+  .side-deco {
+    position: absolute; left: 0; right: 0; bottom: 0; height: 360px;
+    background: url("/side_cells.png") center bottom / contain no-repeat;
+    opacity: 1; pointer-events: none; z-index: 1;
+  }
+  nav { position: relative; z-index: 2; display: flex; flex-direction: column; gap: 6px; padding: 22px 12px 12px; }
+  nav button {
+    display: flex; align-items: center; gap: 11px;
+    width: 100%; padding: 11px 14px; border-radius: 12px;
+    border: 1px solid transparent; background: transparent;
+    color: rgba(220, 230, 255, .8); font: inherit; font-size: 14px; cursor: pointer;
+    transition: background .15s, color .15s, box-shadow .15s;
+    text-align: left;
+  }
+  nav button svg { width: 19px; height: 19px; flex: 0 0 auto; }
+  nav button:hover { background: rgba(255, 255, 255, .08); color: #fff; }
+  nav button.active {
+    background: var(--grad); color: #fff; font-weight: 700;
+    box-shadow: 0 8px 20px rgba(90, 90, 240, .45), inset 0 1px 0 rgba(255,255,255,.25);
+  }
+
+  /* ===================== right column ===================== */
+  .right { flex: 1; min-width: 0; display: flex; flex-direction: column; }
+
+  .topbar {
+    flex: 0 0 auto; height: 62px;
+    display: flex; align-items: center; justify-content: flex-end; gap: 10px;
+    padding: 0 20px;
+    background: linear-gradient(180deg, #091a44, #0b1d4e);
+    border-bottom: 1px solid rgba(255, 255, 255, .06);
+    box-shadow: 0 4px 16px rgba(8, 20, 60, .25);
+  }
+  .top-actions { display: flex; align-items: center; gap: 10px; min-width: 0; }
+  .pill {
+    display: inline-flex; align-items: center; gap: 8px;
+    height: 38px; padding: 0 16px; border-radius: 999px;
+    background: rgba(255, 255, 255, .07);
+    border: 1px solid rgba(160, 180, 255, .22);
+    color: #e4ebff; font: inherit; font-size: 13px; cursor: pointer;
+    white-space: nowrap; transition: background .15s, border-color .15s;
+  }
+  .pill svg { width: 16px; height: 16px; }
+  .pill:hover { background: rgba(110, 130, 255, .28); border-color: rgba(160, 180, 255, .5); }
+  .pill:disabled { opacity: .45; cursor: not-allowed; }
+  .pill.primary-pill { background: var(--grad); border-color: transparent; color: #fff; font-weight: 600; box-shadow: 0 6px 16px rgba(90, 90, 240, .4); }
+
+  .pathwrap {
+    display: flex; align-items: center; gap: 8px;
+    height: 38px; padding: 0 14px; min-width: 120px; max-width: 420px;
+    border-radius: 999px;
+    background: rgba(255, 255, 255, .06);
+    border: 1px solid rgba(160, 180, 255, .22);
+    transition: border-color .15s, background .15s;
+  }
+  .pathwrap:focus-within { border-color: rgba(170, 190, 255, .65); background: rgba(255, 255, 255, .1); }
+  .pathwrap .dot { width: 8px; height: 8px; border-radius: 50%; background: #8e9cc9; flex: 0 0 auto; }
+  .pathwrap.ok .dot { background: #3ddc84; box-shadow: 0 0 8px rgba(61, 220, 132, .8); }
+  .pathwrap.err .dot { background: #ff6b6b; box-shadow: 0 0 8px rgba(255, 107, 107, .8); }
+  .pathwrap.busy .dot { background: #ffc65c; }
+  .pathwrap input[type=text] {
+    flex: 1; min-width: 0; background: transparent; border: none; outline: none; box-shadow: none;
+    color: #e6edff; font: inherit; font-size: 13px; padding: 0; border-radius: 0;
+  }
+  .pathwrap input[type=text]:focus { border: none; box-shadow: none; background: transparent; }
+  .pathwrap input::placeholder { color: rgba(198, 212, 255, .6); }
+
+  main {
+    flex: 1; min-height: 0; overflow: auto; padding: 18px 22px 24px;
+    background:
+      radial-gradient(900px 380px at 85% -10%, #ece8ff 0%, transparent 65%),
+      radial-gradient(700px 380px at 10% 0%, #e6f0ff 0%, transparent 60%),
+      linear-gradient(180deg, #f2f5fd 0%, #eaeefb 100%);
+  }
+  section.page { display: none; max-width: 1180px; margin: 0 auto; }
+  section.page.active { display: block; }
+
+  /* ===================== hero ===================== */
+  .hero {
+    position: relative; overflow: hidden;
+    border-radius: 16px; padding: 28px 34px;
+    min-height: 170px;
+    background: #0a1c4d url("/hero.jpg") center/cover no-repeat;
+    box-shadow: 0 12px 28px rgba(20, 35, 110, .26);
+    margin-bottom: 16px;
+    display: flex; align-items: center;
+  }
+  .hero::after {
+    content: ""; position: absolute; inset: 0;
+    background: linear-gradient(90deg, rgba(6, 18, 58, .9) 0%, rgba(8, 20, 66, .55) 38%, rgba(8, 20, 66, 0) 62%);
+  }
+  .hero-text { position: relative; z-index: 2; }
+  .hero h1 {
+    margin: 0; font-size: 46px; line-height: 1.05; font-weight: 800; letter-spacing: .5px;
+    color: #ffffff; text-shadow: 0 4px 18px rgba(0, 10, 50, .55);
+  }
+  .hero h1 .accent {
+    background: linear-gradient(135deg, #b9a7ff, #8f7bff 60%, #c4a8ff);
+    -webkit-background-clip: text; background-clip: text; color: transparent;
+  }
+  .hero .tagline { margin-top: 12px; font-size: 17px; color: rgba(226, 234, 255, .94); letter-spacing: 1px; }
+  .hero .bar { width: 64px; height: 4px; border-radius: 999px; background: var(--grad); margin-top: 16px; }
+
+  .page-head {
+    border-radius: 14px; padding: 18px 24px; margin-bottom: 16px;
+    background: linear-gradient(120deg, #0a1d4f 0%, #182c86 60%, #3b2f96 100%);
+    color: #fff; box-shadow: 0 10px 24px rgba(20, 35, 110, .22);
+  }
+  .page-head h2 { margin: 0; font-size: 23px; font-weight: 800; letter-spacing: .5px; }
+  .page-head p { margin: 6px 0 0; font-size: 13px; color: rgba(214, 224, 255, .85); }
+
+  /* ===================== cards ===================== */
+  .card {
+    background: var(--card);
+    border: 1px solid var(--line);
+    border-radius: var(--radius);
+    box-shadow: var(--shadow);
+    padding: 16px 20px;
+    margin-bottom: 14px;
+  }
+  .card-head { display: flex; align-items: center; gap: 14px; }
+  .card.expandable .card-head { cursor: pointer; user-select: none; }
+  .ico {
+    width: 46px; height: 46px; flex: 0 0 auto; border-radius: 50%;
+    display: grid; place-items: center; color: #fff;
+    background: var(--grad-2);
+    box-shadow: 0 8px 18px rgba(90, 110, 245, .35);
+  }
+  .ico svg { width: 23px; height: 23px; }
+  .ico.cyan { background: linear-gradient(135deg, #4aa8ff, #4f6ef7); box-shadow: 0 8px 18px rgba(80, 130, 248, .35); }
+  .ico.violet { background: linear-gradient(135deg, #7a6bf8, #9b6bf5); box-shadow: 0 8px 18px rgba(130, 100, 245, .35); }
+  .card-main { flex: 1; min-width: 0; }
+  .card-title { font-size: 16px; font-weight: 700; color: var(--ink); display: flex; align-items: center; gap: 8px; }
+  .card-sub { font-size: 13px; color: var(--muted); margin-top: 3px; }
+  .chev {
+    width: 26px; height: 26px; flex: 0 0 auto; color: #8e9bd0;
+    display: grid; place-items: center; transition: transform .2s;
+  }
+  .chev svg { width: 18px; height: 18px; }
+  .card.open .chev { transform: rotate(90deg); }
+  .card-body { display: none; margin-top: 14px; padding-top: 14px; border-top: 1px solid #e6ecfb; }
+  .card.open .card-body { display: block; }
+
+  .tips { margin: 0; padding-left: 18px; font-size: 13px; line-height: 2; color: #5f6f9f; }
+  .tips li { margin-bottom: 2px; }
+  .tips code { background: #eef2ff; border: 1px solid #dfe6ff; border-radius: 5px; padding: 1px 6px; color: #3b4fa8; font-family: Consolas, monospace; font-size: 12px; }
+  .sq { display: inline-block; width: 9px; height: 9px; border-radius: 2px; vertical-align: -1px; margin-right: 2px; }
+  .sq.blue { background: #4f6ef7; }
+  .sq.red { background: #e8555f; }
+
+  .row { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; }
+  .row.between { justify-content: space-between; }
+  .muted { color: var(--muted); }
+  .small { font-size: 12px; }
+
+  /* ===================== controls ===================== */
+  input[type=text], select, textarea {
+    background: #f6f8ff; color: var(--text);
+    border: 1px solid #dfe6fb; border-radius: 10px;
+    padding: 8px 11px; font: inherit; outline: none;
+    transition: border-color .15s, box-shadow .15s;
+  }
+  input[type=text]:focus, select:focus, textarea:focus {
+    border-color: #8ea4ff; box-shadow: 0 0 0 3px rgba(110, 140, 255, .16);
+  }
+  button {
+    background: #fff; color: #3a4a86;
+    border: 1px solid #dbe3fa; border-radius: 10px;
+    padding: 8px 15px; font: inherit; font-size: 13px; cursor: pointer;
+    transition: border-color .15s, box-shadow .15s, background .15s, opacity .15s;
+    white-space: nowrap;
+  }
+  button:hover { border-color: #9db0ff; box-shadow: 0 4px 12px rgba(80, 100, 240, .14); }
+  button.primary {
+    background: var(--grad); color: #fff; border-color: transparent; font-weight: 700;
+    box-shadow: 0 8px 18px rgba(95, 100, 245, .35);
+  }
+  button.primary:hover { filter: brightness(1.05); }
+  button.ghost { background: #f6f8ff; color: #5a6aa5; }
+  button:disabled { opacity: .45; cursor: not-allowed; box-shadow: none; }
+
+  .tag { display: inline-block; font-size: 12px; padding: 1px 8px; border-radius: 999px; background: #eef2ff; border: 1px solid #dfe6ff; color: #5a6aa5; margin-right: 4px; }
+  .tag.good { color: #12855a; border-color: #b7ebd2; background: #e9fbf3; }
+  .tag.warn { color: #b26a00; border-color: #ffe0b0; background: #fff6e6; }
+  .tag.blue { color: #2f55d0; border-color: #c9d8ff; background: #edf3ff; }
+
+  /* ===================== tables ===================== */
+  table { border-collapse: collapse; width: 100%; }
+  th, td { text-align: left; padding: 9px 10px; border-bottom: 1px solid #e8edfb; font-size: 13px; }
+  th { color: #7382b2; font-weight: 600; background: #f5f8ff; position: sticky; top: 0; }
+  tr:last-child td { border-bottom: none; }
+  tbody tr:hover td { background: #f8faff; }
+  .num { text-align: right; font-variant-numeric: tabular-nums; }
+
+  /* ===================== progress / log ===================== */
+  .progress-outer { height: 10px; border-radius: 999px; background: #e7ecfb; overflow: hidden; border: 1px solid #dde5fb; }
+  .progress-inner { height: 100%; width: 0%; background: linear-gradient(90deg, #4f6ef7, #8b5cf6); transition: width .25s; border-radius: 999px; }
+  #log {
+    font-family: Consolas, "Cascadia Mono", monospace; font-size: 12px; line-height: 1.75;
+    background: linear-gradient(180deg, #081838, #0b1e49);
+    border: 1px solid #1a2c63; border-radius: 12px;
+    padding: 12px 14px; height: 270px; overflow: auto; white-space: pre-wrap;
+    color: #c5d4ff;
+  }
+  #log .ok { color: #7ee6b0; }
+  #log .err { color: #ff8c8c; }
+  #log .dim { color: #7b8fc4; }
+
+  /* ===================== gallery ===================== */
+  .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(152px, 1fr)); gap: 14px; }
+  .thumb {
+    background: #fff; border: 1px solid var(--line); border-radius: 12px; overflow: hidden;
+    cursor: zoom-in; transition: border-color .15s, box-shadow .15s, transform .15s;
+    box-shadow: 0 4px 12px rgba(30, 50, 140, .06);
+  }
+  .thumb:hover { border-color: #9db0ff; box-shadow: 0 10px 22px rgba(80, 100, 240, .2); transform: translateY(-2px); }
+  .thumb img { width: 100%; aspect-ratio: 1/1; object-fit: contain; display: block; background: #000; }
+  .thumb .cap { padding: 7px 8px; font-size: 12px; color: #6a79a8; text-align: center; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+
+  /* ===================== forms ===================== */
+  .form-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 14px 20px; }
+  .field { display: flex; flex-direction: column; gap: 4px; }
+  .field label { font-size: 12px; color: #6d7cab; font-weight: 600; }
+  .field input { width: 100%; }
+  .field .desc { font-size: 11px; color: #94a0c6; }
+  textarea { width: 100%; min-height: 280px; font-family: Consolas, monospace; font-size: 12px; line-height: 1.55; }
+
+  /* ===================== modal / toast ===================== */
+  .modal { position: fixed; inset: 0; background: rgba(8, 18, 50, .68); display: none; align-items: center; justify-content: center; z-index: 50; backdrop-filter: blur(2px); }
+  .modal.open { display: flex; }
+  .modal-box { background: #fff; border-radius: 16px; padding: 16px; max-width: 90vw; max-height: 90vh; display: flex; flex-direction: column; gap: 10px; box-shadow: 0 24px 60px rgba(10, 20, 70, .45); }
+  .modal-box img { max-width: 78vw; max-height: 74vh; object-fit: contain; background: #000; border-radius: 10px; }
+  .toast { position: fixed; bottom: 58px; left: 50%; transform: translateX(-50%); background: #13235c; border: 1px solid rgba(160, 180, 255, .35); color: #e8eeff; padding: 10px 18px; border-radius: 12px; font-size: 13px; opacity: 0; pointer-events: none; transition: opacity .2s; z-index: 99; box-shadow: 0 10px 24px rgba(8, 20, 60, .4); }
+  .toast.show { opacity: 1; }
+  .toast.ok { border-color: rgba(61, 220, 132, .65); }
+  .toast.err { border-color: rgba(255, 107, 107, .7); }
+
+  /* ===================== status bar ===================== */
+  .statusbar {
+    flex: 0 0 auto; height: 40px;
+    display: flex; align-items: center; justify-content: space-between;
+    padding: 0 18px; font-size: 12.5px;
+    background: linear-gradient(90deg, #0d1e55 0%, #16276e 55%, #1d2f80 100%);
+    color: #cdd9ff; border-top: 1px solid rgba(255, 255, 255, .07);
+  }
+  .status-left { display: flex; align-items: center; gap: 8px; min-width: 0; }
+  .status-left .dot { width: 8px; height: 8px; border-radius: 50%; background: #3ddc84; box-shadow: 0 0 8px rgba(61, 220, 132, .8); flex: 0 0 auto; }
+  .statusbar.busy .status-left .dot { background: #ffc65c; box-shadow: 0 0 8px rgba(255, 198, 92, .8); }
+  .statusbar.err .status-left .dot { background: #ff6b6b; box-shadow: 0 0 8px rgba(255, 107, 107, .8); }
+  .statusbar .sep { color: rgba(190, 205, 255, .45); }
+  .status-right { display: flex; align-items: center; gap: 6px; color: #b6c5f5; }
+  .status-right svg { width: 14px; height: 14px; }
+
+  ::-webkit-scrollbar { width: 10px; height: 10px; }
+  ::-webkit-scrollbar-thumb { background: #c3cdf0; border-radius: 6px; border: 2px solid transparent; background-clip: padding-box; }
+  ::-webkit-scrollbar-thumb:hover { background: #a9b7e8; background-clip: padding-box; border: 2px solid transparent; }
+  ::-webkit-scrollbar-track { background: transparent; }
+</style>
+</head>
+<body>
+<div class="app">
+  <!-- ================= sidebar ================= -->
+  <aside class="sidebar">
+    <nav>
+      <button data-page="home" class="active">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="8"/><circle cx="12" cy="12" r="3"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3"/></svg>
+        <span>概览</span>
+      </button>
+      <button data-page="run">
+        <svg viewBox="0 0 24 24" fill="currentColor"><path d="M7 4.8c0-.7.8-1.2 1.4-.8l11 7.2c.6.4.6 1.2 0 1.6l-11 7.2c-.6.4-1.4-.1-1.4-.8V4.8z"/></svg>
+        <span>运行切割</span>
+      </button>
+      <button data-page="gallery">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"><rect x="3.5" y="3.5" width="7" height="7" rx="1.6"/><rect x="13.5" y="3.5" width="7" height="7" rx="1.6"/><rect x="3.5" y="13.5" width="7" height="7" rx="1.6"/><rect x="13.5" y="13.5" width="7" height="7" rx="1.6"/></svg>
+        <span>结果浏览</span>
+      </button>
+      <button data-page="enhance">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2.6l1.9 5.5 5.5 1.9-5.5 1.9-1.9 5.5-1.9-5.5-5.5-1.9 5.5-1.9L12 2.6z"/><path d="M19 16.4l.7 1.9 1.9.7-1.9.7-.7 1.9-.7-1.9-1.9-.7 1.9-.7.7-1.9z"/></svg>
+        <span>高清增强</span>
+      </button>
+      <button data-page="config">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3.1"/><path d="M19.4 15a1.7 1.7 0 0 0 .34 1.87l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.7 1.7 0 0 0-1.87-.34 1.7 1.7 0 0 0-1 1.55V21a2 2 0 1 1-4 0v-.09a1.7 1.7 0 0 0-1.11-1.55 1.7 1.7 0 0 0-1.87.34l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.7 1.7 0 0 0 .34-1.87 1.7 1.7 0 0 0-1.55-1H3a2 2 0 1 1 0-4h.09a1.7 1.7 0 0 0 1.55-1.11 1.7 1.7 0 0 0-.34-1.87l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.7 1.7 0 0 0 1.87.34H9a1.7 1.7 0 0 0 1-1.55V3a2 2 0 1 1 4 0v.09a1.7 1.7 0 0 0 1 1.55 1.7 1.7 0 0 0 1.87-.34l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.7 1.7 0 0 0-.34 1.87V9a1.7 1.7 0 0 0 1.55 1H21a2 2 0 1 1 0 4h-.09a1.7 1.7 0 0 0-1.51 1z"/></svg>
+        <span>参数设置</span>
+      </button>
+    </nav>
+    <div class="side-deco"></div>
+  </aside>
+
+  <!-- ================= right column ================= -->
+  <div class="right">
+    <header class="topbar">
+      <div class="top-actions">
+        <button id="btnPick" class="pill">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 7.5A1.5 1.5 0 0 1 4.5 6H9l2 2.2h8.5A1.5 1.5 0 0 1 21 9.7v8.8a1.5 1.5 0 0 1-1.5 1.5h-15A1.5 1.5 0 0 1 3 18.5v-11z"/></svg>
+          <span>选择文件夹</span>
+        </button>
+        <button id="btnScan" class="pill">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 8.5V5.5A1.5 1.5 0 0 1 5.5 4h3M15.5 4h3A1.5 1.5 0 0 1 20 5.5v3M20 15.5v3a1.5 1.5 0 0 1-1.5 1.5h-3M8.5 20h-3A1.5 1.5 0 0 1 4 18.5v-3"/><circle cx="12" cy="12" r="3.2"/></svg>
+          <span>扫描</span>
+        </button>
+        <div class="pathwrap" id="stateBadge" title="原图根目录（可直接粘贴路径后点扫描或回车）">
+          <span class="dot"></span>
+          <input id="rootInput" type="text" placeholder="未选择目录" spellcheck="false" autocomplete="off">
+        </div>
+      </div>
+    </header>
+
+    <main>
+      <!-- ============ 概览 ============ -->
+      <section id="page-home" class="page active">
+        <div class="hero">
+          <div class="hero-text">
+            <h1>Cell<span class="accent">Cutter</span></h1>
+            <div class="tagline">单细胞自动切割 · 精准高效 · 智能便捷</div>
+            <div class="bar"></div>
+          </div>
+        </div>
+
+        <div class="card expandable" id="cardIntro">
+          <div class="card-head">
+            <div class="ico">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="8"/><circle cx="12" cy="12" r="3"/><path d="M12 2.5v2.6M12 18.9v2.6M2.5 12h2.6M18.9 12h2.6"/></svg>
+            </div>
+            <div class="card-main">
+              <div class="card-title">概览</div>
+              <div class="card-sub">选择一个原图根目录，查看单细胞系统待切割状态，然后进入「运行切割」。</div>
+            </div>
+            <div class="chev"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 6l6 6-6 6"/></svg></div>
+          </div>
+        </div>
+
+        <div class="card expandable" id="cardRecent">
+          <div class="card-head">
+            <div class="ico cyan">
+              <svg viewBox="0 0 24 24" fill="currentColor"><path d="M3.5 7.2c0-.9.7-1.6 1.6-1.6h3.6l2 2.2h8.2c.9 0 1.6.7 1.6 1.6v8.4c0 .9-.7 1.6-1.6 1.6H5.1c-.9 0-1.6-.7-1.6-1.6V7.2z"/></svg>
+            </div>
+            <div class="card-main">
+              <div class="card-title">最近使用的目录</div>
+              <div class="card-sub" id="recentSummary">暂无记录</div>
+            </div>
+            <div class="chev"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 6l6 6-6 6"/></svg></div>
+          </div>
+          <div class="card-body">
+            <div id="recentList" class="row"><span class="muted small">暂无记录</span></div>
+          </div>
+        </div>
+
+        <div class="card expandable" id="cardLines">
+          <div class="card-head">
+            <div class="ico violet">
+              <svg viewBox="0 0 24 24" fill="currentColor"><rect x="3.6" y="3.6" width="7.4" height="7.4" rx="1.8"/><rect x="13" y="3.6" width="7.4" height="7.4" rx="1.8"/><rect x="3.6" y="13" width="7.4" height="7.4" rx="1.8"/><rect x="13" y="13" width="7.4" height="7.4" rx="1.8"/></svg>
+            </div>
+            <div class="card-main">
+              <div class="card-title">细胞系列表 <span class="tag" id="overviewHint" style="display:none"></span></div>
+              <div class="card-sub" id="overviewSummary">请先选择原图根目录并扫描。</div>
+            </div>
+            <div class="chev"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 6l6 6-6 6"/></svg></div>
+          </div>
+          <div class="card-body">
+            <div id="overviewTable"><span class="muted small">请先选择原图根目录并扫描。</span></div>
+          </div>
+        </div>
+
+        <div class="card">
+          <div class="card-head">
+            <div class="ico cyan">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M9.2 18h5.6M10.2 21h3.6M12 3a6 6 0 0 0-3.6 10.8c.6.5 1 1.2 1 2h5.2c0-.8.4-1.5 1-2A6 6 0 0 0 12 3z"/></svg>
+            </div>
+            <div class="card-main">
+              <div class="card-title">使用提示</div>
+            </div>
+          </div>
+          <div class="card-body" style="display:block;border-top:none;margin-top:10px;padding-top:0">
+            <ol class="tips">
+              <li>原图目录结构：<code>&lt;根目录&gt;\&lt;细胞系&gt;\原图</code>，tif 格式。切割结果写入同级的 <code>切割</code> 目录，不覆盖已有文件。</li>
+              <li>输出规则：<span class="sq blue"></span>蓝 = 细胞核，<span class="sq red"></span>红 = 线粒体，绿通道置 0；每个细胞只保留目标核与其周围线粒体，其余像素置黑。</li>
+              <li>参数区：「参数设置」中修改，保存后立即生效（写入用户配置），无需重启；exe 已内置默认参数，单独拷走即可运行。</li>
+            </ol>
+          </div>
+        </div>
+      </section>
+
+      <!-- ============ 运行切割 ============ -->
+      <section id="page-run" class="page">
+        <div class="page-head">
+          <h2>运行切割</h2>
+          <p>按当前根目录与参数批量切割；每张图的切出数与跳过数量见下方日志。</p>
+        </div>
+
+        <div class="card">
+          <div class="row between">
+            <div class="row">
+              <label class="muted small">细胞系</label>
+              <select id="runCellLine"><option value="">全部细胞系</option></select>
+            </div>
+            <div class="row">
+              <button id="btnStartRun" class="primary">开始切割</button>
+            </div>
+          </div>
+          <div style="margin-top:16px">
+            <div class="progress-outer"><div id="progressInner" class="progress-inner"></div></div>
+            <div class="row between small muted" style="margin-top:8px">
+              <span id="runStatus">就绪</span>
+              <span id="runCount">0 / 0</span>
+            </div>
+          </div>
+        </div>
+
+        <div class="card">
+          <div class="card-head" style="margin-bottom:12px">
+            <div class="card-main"><div class="card-title">运行日志</div></div>
+          </div>
+          <div id="log"><span class="dim">等待开始…</span></div>
+          <div id="logPathHint" class="muted small" style="margin-top:10px"></div>
+        </div>
+      </section>
+
+      <!-- ============ 结果浏览 ============ -->
+      <section id="page-gallery" class="page">
+        <div class="page-head">
+          <h2>结果浏览</h2>
+          <p>查看程序切出的单细胞图（只读）；点击缩略图放大。</p>
+        </div>
+
+        <div class="card">
+          <div class="row">
+            <label class="muted small">细胞系</label>
+            <select id="galleryCellLine"></select>
+            <button id="btnRefreshGallery">刷新</button>
+            <button id="btnOpenGalleryDir" class="ghost">打开该目录</button>
+            <span id="galleryCount" class="muted small" style="margin-left:auto"></span>
+          </div>
+          <div id="galleryGrid" class="grid" style="margin-top:16px"></div>
+        </div>
+      </section>
+
+      <!-- ============ 高清增强 ============ -->
+      <section id="page-enhance" class="page">
+        <div class="page-head">
+          <h2>高清增强</h2>
+          <p>荧光去噪 + LapSRN 超分 + 适度锐化，输出到同级的「高清切割」目录；绝不覆盖已有文件。</p>
+        </div>
+
+        <div class="card">
+          <div class="row between" style="margin-bottom:14px">
+            <div class="row">
+              <label class="muted small">细胞系</label>
+              <select id="enhCellLine"><option value="">全部细胞系</option></select>
+            </div>
+            <div class="row">
+              <button id="btnStartEnhance" class="primary">开始高清增强</button>
+            </div>
+          </div>
+          <div id="enhForm" class="form-grid">
+            <div class="field"><label>目标边长 <span class="tag">enhance_target_size</span></label>
+              <input id="enhSize" type="text"><div class="desc">默认 1536 px，未压缩 RGB TIFF 约 6.75 MB / 张</div></div>
+            <div class="field"><label>去噪强度 <span class="tag">enhance_denoise</span></label>
+              <select id="enhDenoise">
+                <option value="off">关闭</option><option value="light">轻度</option>
+                <option value="medium">中等</option><option value="strong">强</option>
+              </select><div class="desc">非局部均值去噪，保边抑制荧光噪声</div></div>
+            <div class="field"><label>锐化强度 <span class="tag">enhance_sharpness</span></label>
+              <input id="enhSharpness" type="text"><div class="desc">轻度非锐化掩模；0 = 不锐化</div></div>
+            <div class="field"><label>超分模型 <span class="tag">enhance_use_sr</span></label>
+              <select id="enhUseSr"><option value="true">LapSRN ×8（保真）</option><option value="false">仅 Lanczos（快速，约 1 s/张）</option></select>
+              <div class="desc" id="enhModelHint">模型内置于 exe，逐通道推理避免红蓝串色</div></div>
+            <div class="field"><label>加速模式 <span class="tag">enhance_backend</span></label>
+              <select id="enhBackend">
+                <option value="auto">自动（有 NVIDIA GPU 用 CUDA，否则 CPU）</option>
+                <option value="cpu">仅 CPU（ONNX / OpenCV）</option>
+                <option value="gpu">仅 GPU（需 NVIDIA 驱动 ≥ 525）</option>
+              </select>
+              <div class="desc" id="enhBackendHint">当前后端：检测中…</div></div>
+          </div>
+          <div style="margin-top:16px">
+            <div class="progress-outer"><div id="enhProgressInner" class="progress-inner"></div></div>
+            <div class="row between small muted" style="margin-top:8px">
+              <span id="enhStatus">就绪</span>
+              <span id="enhCount">0 / 0</span>
+            </div>
+          </div>
+        </div>
+
+        <div class="card">
+          <div class="row between" style="margin-bottom:12px">
+            <div class="card-main"><div class="card-title">高清结果预览</div></div>
+            <div class="row">
+              <button id="btnRefreshEnhanced">刷新</button>
+              <button id="btnOpenEnhDir" class="ghost">打开该目录</button>
+              <span id="enhGalleryCount" class="muted small"></span>
+            </div>
+          </div>
+          <div id="enhGrid" class="grid"></div>
+        </div>
+      </section>
+
+      <!-- ============ 参数设置 ============ -->
+      <section id="page-config" class="page">
+        <div class="page-head">
+          <h2>参数设置</h2>
+          <p>常用参数可视化编辑；保存写入用户配置文件，立即生效，无需重新打包。exe 内置默认参数，单独拷走即可运行。</p>
+        </div>
+
+        <div class="card">
+          <div class="card-head" style="margin-bottom:14px">
+            <div class="card-main"><div class="card-title">常用参数</div></div>
+          </div>
+          <div id="paramForm" class="form-grid"></div>
+        </div>
+
+        <div class="card">
+          <div class="card-head" style="margin-bottom:12px">
+            <div class="card-main"><div class="card-title">高级：参数 JSON 全文</div></div>
+          </div>
+          <textarea id="configJson" spellcheck="false"></textarea>
+          <div class="row" style="margin-top:12px">
+            <button id="btnSaveConfig" class="primary">保存并生效</button>
+            <button id="btnReloadConfig" class="ghost">放弃修改，重新载入</button>
+            <span id="configPathText" class="muted small"></span>
+          </div>
+        </div>
+      </section>
+    </main>
+
+    <footer class="statusbar" id="statusbar">
+      <span class="status-left">
+        <span class="dot"></span>
+        <span id="statusText">就绪</span>
+        <span class="sep">|</span>
+        <span id="statusMsg">欢迎使用 CellCutter!</span>
+      </span>
+      <span class="status-right">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="12" cy="12" r="9"/><path d="M12 11v5M12 7.8v.2" stroke-linecap="round"/></svg>
+        <span id="verText">v-</span>
+      </span>
+    </footer>
+  </div>
+</div>
+
+<div class="modal" id="imgModal"><div class="modal-box">
+  <div class="row between"><span id="modalTitle" class="small muted"></span><button id="modalClose" class="ghost">关闭</button></div>
+  <img id="modalImg" alt="">
+</div></div>
+<div class="toast" id="toast"></div>
+
+<script>
+(function () {
+  "use strict";
+
+  const $ = (id) => document.getElementById(id);
+  function call(method) {
+    const args = Array.prototype.slice.call(arguments, 1);
+    return fetch("/api/" + method, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ args: args }),
+    }).then(r => r.json());
+  }
+  const api = () => new Proxy({}, { get: (_t, m) => (...args) => call(m, ...args) });
+  let STATE = { root: "", boot: null, scanning: false, polling: null, lastJobLogs: 0 };
+
+  function toast(msg, kind) {
+    const el = $("toast");
+    el.textContent = msg;
+    el.className = "toast show " + (kind || "");
+    clearTimeout(el._t);
+    el._t = setTimeout(() => (el.className = "toast " + (kind || "")), 2600);
+  }
+  function esc(s) {
+    return String(s == null ? "" : s).replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
+  }
+  function setStatus(text, msg, kind) {
+    $("statusText").textContent = text;
+    if (msg !== undefined) $("statusMsg").textContent = msg;
+    $("statusbar").className = "statusbar " + (kind || "");
+  }
+  function setBadge(kind, title) {
+    const el = $("stateBadge");
+    el.className = "pathwrap " + (kind || "");
+    if (title) el.title = title;
+  }
+  function openCard(id, open) {
+    const el = $(id);
+    if (!el) return;
+    el.classList.toggle("open", open === undefined ? !el.classList.contains("open") : !!open);
+  }
+  function page(name) {
+    document.querySelectorAll("nav button[data-page]").forEach(b => b.classList.toggle("active", b.dataset.page === name));
+    document.querySelectorAll("section.page").forEach(s => s.classList.toggle("active", s.id === "page-" + name));
+    if (name === "gallery") loadGallery();
+    if (name === "enhance") loadEnhanced();
+  }
+  document.querySelectorAll("nav button[data-page]").forEach(b => b.addEventListener("click", () => page(b.dataset.page)));
+  $("cardIntro").querySelector(".card-head").addEventListener("click", () => page("run"));
+  $("cardRecent").querySelector(".card-head").addEventListener("click", () => openCard("cardRecent"));
+  $("cardLines").querySelector(".card-head").addEventListener("click", () => openCard("cardLines"));
+
+  // ---------------- init ----------------
+  async function init() {
+    try {
+      STATE.boot = await api().get_bootstrap();
+    } catch (e) {
+      console.warn(e);
+      setTimeout(init, 300);
+      return;
+    }
+    $("verText").textContent = "v" + STATE.boot.version;
+    renderRecent(STATE.boot.settings || {});
+    const root = (STATE.boot.settings || {}).root || "";
+    if (root) {
+      $("rootInput").value = root;
+      await doScan(root);
+    }
+    renderConfigForm(STATE.boot.config || {});
+    $("configPathText").textContent = "保存到：" + (STATE.boot.config_path || "");
+    $("logPathHint").textContent = "完整任务日志（不截断，逐张追加）：" + ((STATE.boot.data_home || "") + "\\job.log");
+    $("configJson").value = JSON.stringify(STATE.boot.config || {}, null, 2);
+    initEnhanceForm(STATE.boot);
+    const h = (location.hash || "").replace("#", "");
+    if (h && document.getElementById("page-" + h)) page(h);
+  }
+
+  function renderRecent(st) {
+    const box = $("recentList");
+    const recent = (st.recent || []).filter(Boolean);
+    $("recentSummary").textContent = recent.length ? "共 " + recent.length + " 个最近目录，点击展开" : "暂无记录";
+    if (!recent.length) { box.innerHTML = '<span class="muted small">暂无记录</span>'; return; }
+    box.innerHTML = "";
+    recent.forEach(r => {
+      const b = document.createElement("button");
+      b.className = "ghost small";
+      b.textContent = r;
+      b.title = r;
+      b.style.maxWidth = "100%"; b.style.overflow = "hidden"; b.style.textOverflow = "ellipsis";
+      b.onclick = async () => { $("rootInput").value = r; await doScan(r); };
+      box.appendChild(b);
+    });
+  }
+
+  // ---------------- root & scan ----------------
+  $("btnPick").onclick = async () => {
+    const p = await api().pick_folder();
+    if (p) { $("rootInput").value = p; await doScan(p); }
+  };
+  $("btnScan").onclick = () => doScan($("rootInput").value.trim());
+  $("rootInput").addEventListener("keydown", e => { if (e.key === "Enter") doScan($("rootInput").value.trim()); });
+
+  async function doScan(root) {
+    if (!root) { toast("请先填写原图根目录", "err"); setBadge("err", "未选择目录"); return; }
+    setBadge("busy", root);
+    setStatus("扫描中…", root, "busy");
+    const res = await api().set_root(root);
+    if (!res.valid) {
+      setBadge("err", root + " 无效");
+      setStatus("就绪", res.error || "目录无效", "err");
+      toast(res.error || "目录无效", "err");
+      renderOverview(null, root);
+      return;
+    }
+    STATE.root = root;
+    setBadge("ok", "已扫描：" + root);
+    setStatus("就绪", "已扫描 " + res.cell_lines.length + " 个细胞系 / " + res.total_images + " 张原图", "");
+    renderOverview(res, root);
+    renderRecent(res.settings || {});
+    const sel = $("runCellLine");
+    sel.innerHTML = '<option value="">全部细胞系</option>' + res.cell_lines.map(c => `<option value="${esc(c.name)}">${esc(c.name)}</option>`).join("");
+    const g = $("galleryCellLine");
+    g.innerHTML = res.cell_lines.map(c => `<option value="${esc(c.name)}">${esc(c.name)}</option>`).join("");
+    const e = $("enhCellLine");
+    e.innerHTML = '<option value="">全部细胞系</option>' + res.cell_lines.map(c => `<option value="${esc(c.name)}">${esc(c.name)}</option>`).join("");
+    if (document.getElementById("page-enhance").classList.contains("active")) loadEnhanced();
+  }
+
+  function renderOverview(res, root) {
+    const t = $("overviewTable");
+    if (!res) {
+      $("overviewSummary").textContent = "目录无效：" + root;
+      $("overviewHint").style.display = "none";
+      t.innerHTML = '<span class="muted small">目录无效：' + esc(root) + "</span>";
+      return;
+    }
+    const crops = res.cell_lines.reduce((a, c) => a + c.crops, 0);
+    $("overviewSummary").textContent = res.cell_lines.length + " 个细胞系 · " + res.total_images + " 张原图 · 已切出 " + crops + " 张";
+    $("overviewHint").style.display = "";
+    $("overviewHint").textContent = "共 " + res.cell_lines.length + " 个 / " + res.total_images + " 张原图";
+    let h = '<table><thead><tr><th>细胞系</th><th class="num">原图</th><th class="num">已切出</th><th class="num">基准边长</th><th>严格档</th></tr></thead><tbody>';
+    res.cell_lines.forEach(c => {
+      h += `<tr><td>${esc(c.name)}</td><td class="num">${c.images}</td><td class="num">${c.crops}</td><td class="num">${c.base_size}</td>
+            <td>${c.strict.length ? c.strict.map(s => `<span class="tag warn">${esc(s)}</span>`).join("") : '<span class="tag">默认</span>'}</td></tr>`;
+    });
+    h += "</tbody></table>";
+    t.innerHTML = h;
+    openCard("cardLines", true);
+  }
+
+  // ---------------- run job ----------------
+  $("btnStartRun").onclick = async () => {
+    const root = $("rootInput").value.trim();
+    if (!root) { toast("请先选择原图根目录", "err"); return; }
+    const cell = $("runCellLine").value;
+    const res = await api().start_job(root, cell);
+    if (!res.started) { toast(res.error || "启动失败", "err"); return; }
+    $("log").innerHTML = '<span class="dim">任务已启动…</span>';
+    STATE.lastJobLogs = 0;
+    $("btnStartRun").disabled = true;
+    $("runStatus").textContent = "运行中…";
+    setStatus("运行中", "正在切割 " + (cell || "全部细胞系"), "busy");
+    startPolling();
+  };
+
+  function startPolling() {
+    stopPolling();
+    STATE.polling = setInterval(async () => {
+      let job;
+      try { job = await api().get_job(); } catch (e) { return; }
+      if (job.state === "running" || job.state === "done" || job.state === "error") updateJobView(job);
+      if (job.state !== "running") {
+        stopPolling();
+        $("btnStartRun").disabled = false;
+      }
+    }, 350);
+  }
+  function stopPolling() { if (STATE.polling) { clearInterval(STATE.polling); STATE.polling = null; } }
+
+  function updateJobView(job) {
+    const pct = job.total > 0 ? Math.min(100, Math.round(job.done * 100 / job.total)) : (job.state === "done" ? 100 : 0);
+    $("progressInner").style.width = pct + "%";
+    $("runCount").textContent = job.done + " / " + job.total;
+    if (job.state === "running") {
+      $("runStatus").textContent = "运行中：" + (job.cell_line || "") + (job.image ? " · " + job.image : "");
+    } else if (job.state === "done") {
+      $("runStatus").textContent = `完成：${job.rows} 张原图已处理` + (job.finished && job.started ? `，耗时 ${(job.finished - job.started).toFixed(1)} s` : "");
+      setStatus("就绪", "切割完成：" + job.rows + " 张原图已处理", "");
+      toast("切割完成", "ok");
+    } else if (job.state === "error") {
+      $("runStatus").textContent = "出错：" + (job.error || "").split("\n")[0];
+      setStatus("出错", (job.error || "").split("\n")[0], "err");
+    }
+    // logs: get_job() returns a capped tail, so use the monotonic log_seq.
+    const logs = job.logs || [];
+    const seq = job.log_seq || logs.length;
+    if (seq !== STATE.lastJobLogs) {
+      STATE.lastJobLogs = seq;
+      const box = $("log");
+      box.innerHTML = logs.map(ev => {
+        if (ev.type === "cell_line") return `<span class="ok">[细胞系]</span> ${esc(ev.cell_line)}  (基准 ${ev.base_size} px)\n`;
+        if (ev.type === "image_start") return `  <span class="dim">[${(ev.done || 0) + 1}/${ev.total}]</span> ${esc(ev.cell_line)} / ${esc(ev.image)} 开始处理…\n`;
+        if (ev.type === "progress") {
+          if (ev.error) return `  <span class="err">[${ev.done}/${ev.total}] ${esc(ev.cell_line)} / ${esc(ev.image)} 出错已跳过：${esc(ev.error)}</span>\n`;
+          return `  <span class="dim">[${ev.done}/${ev.total}]</span> ${esc(ev.cell_line)} / ${esc(ev.image)} → 切出 ${ev.auto} 个 · 跳过 ${ev.skipped}\n`;
+        }
+        if (ev.type === "finished") return `<span class="ok">[完成]</span> 共处理 ${ev.rows != null ? ev.rows : ""} 张原图\n`;
+        return "";
+      }).join("") + (job.state === "error" ? `<span class="err">${esc(job.error || "")}</span>` : "");
+      box.scrollTop = box.scrollHeight;
+    }
+  }
+
+  // ---------------- gallery ----------------
+  async function loadGallery() {
+    const root = $("rootInput").value.trim();
+    const cell = $("galleryCellLine").value;
+    const grid = $("galleryGrid");
+    if (!root || !cell) { grid.innerHTML = '<span class="muted small">请先扫描根目录并选择细胞系。</span>'; $("galleryCount").textContent = ""; return; }
+    const items = await api().list_outputs(root, cell);
+    $("galleryCount").textContent = "共 " + items.length + " 张";
+    if (!items.length) { grid.innerHTML = '<span class="muted small">该细胞系暂无输出（先在「运行切割」运行）。</span>'; return; }
+    grid.innerHTML = "";
+    for (const it of items) {
+      const d = document.createElement("div");
+      d.className = "thumb";
+      const img = document.createElement("img");
+      img.alt = it.name; img.loading = "lazy";
+      const cap = document.createElement("div");
+      cap.className = "cap";
+      cap.textContent = it.name + " · " + (it.size / 1024 / 1024 * 1000 | 0) / 1000 + " MB";
+      d.appendChild(img); d.appendChild(cap);
+      d.onclick = async () => {
+        const big = await api().get_image(root, cell, it.name, 760);
+        if (!big) { toast("读取失败", "err"); return; }
+        $("modalTitle").textContent = cell + " / " + it.name;
+        $("modalImg").src = big;
+        $("imgModal").classList.add("open");
+      };
+      grid.appendChild(d);
+      api().get_image(root, cell, it.name, 220).then(u => { if (u) img.src = u; });
+    }
+  }
+  $("btnRefreshGallery").onclick = loadGallery;
+  $("galleryCellLine").onchange = loadGallery;
+  $("btnOpenGalleryDir").onclick = async () => {
+    const root = $("rootInput").value.trim(), cell = $("galleryCellLine").value;
+    if (!root || !cell) return;
+    const ok = await api().open_folder(root + "\\" + cell + "\\切割");
+    if (!ok) toast("目录不存在", "err");
+  };
+  $("modalClose").onclick = () => $("imgModal").classList.remove("open");
+  $("imgModal").onclick = e => { if (e.target.id === "imgModal") $("imgModal").classList.remove("open"); };
+  document.addEventListener("keydown", e => { if (e.key === "Escape") $("imgModal").classList.remove("open"); });
+
+  // ---------------- clarity enhancement ----------------
+  function initEnhanceForm(boot) {
+    const cfg = (boot && boot.config) || {};
+    $("enhSize").value = cfg.enhance_target_size != null ? cfg.enhance_target_size : 1536;
+    $("enhDenoise").value = cfg.enhance_denoise || "medium";
+    $("enhSharpness").value = cfg.enhance_sharpness != null ? cfg.enhance_sharpness : 0.30;
+    $("enhUseSr").value = cfg.enhance_use_sr === false ? "false" : "true";
+    $("enhBackend").value = cfg.enhance_backend || "auto";
+    $("enhBackendHint").textContent = "当前后端：" + ((boot && boot.enhance_backend_label) || "检测中…");
+    $("enhBackendHint").className = "desc" + (boot && boot.enhance_backend_label && boot.enhance_backend_label.indexOf("不可用") >= 0 ? " err" : "");
+    if (boot && boot.enhance_model_ready === false && boot.enhance_onnx_ready === false) {
+      $("enhModelHint").textContent = "内置超分模型缺失，将自动回退到 Lanczos 放大";
+      $("enhModelHint").className = "desc err";
+    }
+  }
+  function enhOpts() {
+    const size = Number($("enhSize").value);
+    const sharp = Number($("enhSharpness").value);
+    return {
+      enhance_target_size: Number.isFinite(size) && size >= 256 ? Math.round(size) : 1536,
+      enhance_denoise: $("enhDenoise").value,
+      enhance_sharpness: Number.isFinite(sharp) ? sharp : 0.30,
+      enhance_use_sr: $("enhUseSr").value === "true",
+      enhance_backend: $("enhBackend").value,
+    };
+  }
+  $("btnStartEnhance").onclick = async () => {
+    const root = $("rootInput").value.trim();
+    if (!root) { toast("请先选择原图根目录", "err"); return; }
+    const cell = $("enhCellLine").value;
+    const res = await api().start_enhance(root, cell, enhOpts());
+    if (!res.started) { toast(res.error || "启动失败", "err"); return; }
+    $("btnStartEnhance").disabled = true;
+    $("enhStatus").textContent = "运行中…";
+    setStatus("运行中", "正在高清增强 " + (cell || "全部细胞系"), "busy");
+    startEnhancePolling();
+  };
+  function startEnhancePolling() {
+    stopEnhancePolling();
+    STATE.enhPolling = setInterval(async () => {
+      let job;
+      try { job = await api().get_enhance_job(); } catch (e) { return; }
+      if (job.state === "running" || job.state === "done" || job.state === "error") updateEnhanceView(job);
+      if (job.state !== "running") {
+        stopEnhancePolling();
+        $("btnStartEnhance").disabled = false;
+        if (job.state === "done") loadEnhanced();
+      }
+    }, 500);
+  }
+  function stopEnhancePolling() { if (STATE.enhPolling) { clearInterval(STATE.enhPolling); STATE.enhPolling = null; } }
+  function updateEnhanceView(job) {
+    const pct = job.total > 0 ? Math.min(100, Math.round(job.done * 100 / job.total)) : (job.state === "done" ? 100 : 0);
+    $("enhProgressInner").style.width = pct + "%";
+    $("enhCount").textContent = job.done + " / " + job.total;
+    if (job.state === "running") {
+      $("enhStatus").textContent = "运行中：" + (job.cell_line || "") + (job.image ? " · " + job.image : "");
+    } else if (job.state === "done") {
+      $("enhStatus").textContent = `完成：新增 ${job.processed} 张，跳过 ${job.skipped} 张，失败 ${job.errors} 张` +
+        (job.finished && job.started ? `，耗时 ${(job.finished - job.started).toFixed(1)} s` : "");
+      setStatus("就绪", `高清增强完成：新增 ${job.processed} 张`, "");
+      toast("高清增强完成", "ok");
+    } else if (job.state === "error") {
+      $("enhStatus").textContent = "出错：" + (job.error || "").split("\n")[0];
+      setStatus("出错", (job.error || "").split("\n")[0], "err");
+    }
+  }
+  async function loadEnhanced() {
+    const root = $("rootInput").value.trim();
+    const cell = $("enhCellLine").value;
+    const grid = $("enhGrid");
+    if (!root || !cell) { grid.innerHTML = '<span class="muted small">请先扫描根目录并选择具体细胞系。</span>'; $("enhGalleryCount").textContent = ""; return; }
+    const items = await api().list_enhanced(root, cell);
+    $("enhGalleryCount").textContent = "共 " + items.length + " 张";
+    if (!items.length) { grid.innerHTML = '<span class="muted small">该细胞系暂无增强结果（先在上方运行高清增强）。</span>'; return; }
+    grid.innerHTML = "";
+    for (const it of items) {
+      const d = document.createElement("div");
+      d.className = "thumb";
+      const img = document.createElement("img");
+      img.alt = it.name; img.loading = "lazy";
+      const cap = document.createElement("div");
+      cap.className = "cap";
+      cap.textContent = it.name + " · " + (it.size / 1024 / 1024).toFixed(2) + " MB";
+      d.appendChild(img); d.appendChild(cap);
+      d.onclick = async () => {
+        const big = await api().get_enhanced_image(root, cell, it.name, 760);
+        if (!big) { toast("读取失败", "err"); return; }
+        $("modalTitle").textContent = cell + " / 高清切割 / " + it.name;
+        $("modalImg").src = big;
+        $("imgModal").classList.add("open");
+      };
+      grid.appendChild(d);
+      api().get_enhanced_image(root, cell, it.name, 220).then(u => { if (u) img.src = u; });
+    }
+  }
+  $("btnRefreshEnhanced").onclick = loadEnhanced;
+  $("enhCellLine").onchange = loadEnhanced;
+  $("btnOpenEnhDir").onclick = async () => {
+    const root = $("rootInput").value.trim(), cell = $("enhCellLine").value;
+    if (!root || !cell) { toast("请先选择具体细胞系", "err"); return; }
+    const ok = await api().open_enhance_dir(root, cell);
+    if (!ok) toast("打开目录失败", "err");
+  };
+
+  // ---------------- config ----------------
+  const PARAM_DEFS = [
+    ["blue_threshold", "蓝通道阈值", "核分割阈值；0 = 自动 Otsu"],
+    ["blue_sure_distance", "分水岭种子距离", "越小越容易拆开粘连核"],
+    ["min_nucleus_area", "核面积下限", "像素；过滤核碎片"],
+    ["max_nucleus_area", "核面积上限", "像素；过滤大粘连块"],
+    ["min_neighbor_distance", "孤立度 (px)", "最近邻核质心最小距离"],
+    ["min_solidity", "实心度下限", "0–1；过滤形状破碎的核"],
+    ["red_min_threshold", "红通道阈值", "线粒体分割阈值"],
+    ["min_mito_pixels", "归属线粒体下限", "单核归属线粒体像素数"],
+    ["min_own_mito_pixels", "窗口线粒体下限", "基准窗口内归属线粒体像素数"],
+    ["mito_near_dilation", "核周近区膨胀", "像素；连通性判定半径"],
+    ["min_mito_sectors", "扇区覆盖下限", "12 个角度扇区中至少几个有线粒体"],
+    ["max_mito_distance", "归属最大距离", "px（256 基准，384 自动×1.5）"],
+    ["max_nucleus_area_ratio", "核面积比例上限", "核面积 / 窗口面积"],
+    ["max_defect_depth", "双核凹口深度", "0 = 不启用"],
+    ["max_defect_ratio", "双核凹口比", "凹口深度 / 等效直径；0 = 不启用"],
+    ["min_crop_solidity", "裁剪实心度下限", "0 = 不启用"],
+    ["min_blue_ratio", "蓝像素占比下限", "防核残缺；如 0.012"],
+    ["min_blue_component_area", "单核最小面积", "蓝连通域 ≥ 该值才计数；配合下一项硬门槛"],
+    ["max_second_blue_ratio", "次核比例上限", "次大/最大蓝核 ≥ 该值则判定双核并跳过"],
+    ["min_red_blue_ratio", "红/蓝像素比下限", "防线粒体太少；如 0.30"],
+    ["crop_margin", "扩窗边距", "px"],
+    ["enhance_output_dir", "高清输出目录", "与 切割 并列；不覆盖已有文件"],
+    ["enhance_target_size", "增强目标边长", "px；1536 → 未压缩 TIFF 约 6.75 MB"],
+    ["enhance_denoise", "增强去噪强度", "off / light / medium / strong"],
+    ["enhance_sharpness", "增强锐化强度", "轻度非锐化掩模；0 = 关闭"],
+    ["enhance_use_sr", "启用 LapSRN 超分", "true 保真；false 快速 Lanczos"],
+    ["enhance_backend", "加速模式", "auto / cpu / gpu；auto 优先 CUDA，无 GPU 自动回退"],
+  ];
+
+  function renderConfigForm(cfg) {
+    const box = $("paramForm");
+    box.innerHTML = "";
+    PARAM_DEFS.forEach(([key, label, desc]) => {
+      const f = document.createElement("div");
+      f.className = "field";
+      const v = cfg[key];
+      f.innerHTML = `<label>${esc(label)} <span class="tag">${esc(key)}</span></label>
+        <input type="text" data-key="${esc(key)}" value="${esc(v == null ? "" : v)}">
+        <div class="desc">${esc(desc)}</div>`;
+      box.appendChild(f);
+    });
+  }
+  function syncFormFromJson() {
+    let cfg;
+    try { cfg = JSON.parse($("configJson").value); } catch (e) { return; }
+    document.querySelectorAll("#paramForm input[data-key]").forEach(inp => {
+      const v = cfg[inp.dataset.key];
+      if (v !== undefined) inp.value = v;
+    });
+  }
+  function syncJsonFromForm() {
+    let cfg;
+    try { cfg = JSON.parse($("configJson").value); } catch (e) { return; }
+    document.querySelectorAll("#paramForm input[data-key]").forEach(inp => {
+      const raw = inp.value.trim();
+      if (raw === "") return;
+      if (raw === "true" || raw === "false") { cfg[inp.dataset.key] = raw === "true"; return; }
+      const num = Number(raw);
+      cfg[inp.dataset.key] = Number.isFinite(num) ? num : raw;
+    });
+    $("configJson").value = JSON.stringify(cfg, null, 2);
+  }
+  $("paramForm").addEventListener("change", syncJsonFromForm);
+  $("configJson").addEventListener("input", syncFormFromJson);
+
+  $("btnSaveConfig").onclick = async () => {
+    const res = await api().save_config($("configJson").value);
+    if (res.ok) { toast("已保存并生效", "ok"); $("configPathText").textContent = "保存到：" + res.path; setStatus("就绪", "参数已保存并生效", ""); }
+    else toast("保存失败：" + res.error, "err");
+  };
+  $("btnReloadConfig").onclick = async () => {
+    const res = await api().get_config();
+    $("configJson").value = JSON.stringify(res.config || {}, null, 2);
+    renderConfigForm(res.config || {});
+    toast("已重新载入");
+  };
+
+  // ---------------- boot ----------------
+  init();
+  setInterval(function () { fetch("/api/ping", { method: "POST" }).catch(function () {}); }, 4000);
+})();
+</script>
+</body>
+</html>
