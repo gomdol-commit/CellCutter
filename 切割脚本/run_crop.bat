@@ -1,7 +1,8 @@
 @echo off
 chcp 65001 >nul
-set "PY=C:\ProgramData\anaconda3\python.exe"
-if not exist "%PY%" set "PY=C:\Users\17806\.workbuddy\binaries\python\envs\default\Scripts\python.exe"
+set "PY=%~dp0..\.venv\Scripts\python.exe"
+if not exist "%PY%" set "PY=%~dp0..\_venv_app\Scripts\python.exe"
+if not exist "%PY%" set "PY=python"
 "%PY%" "%~dp0run.py" %*
 if errorlevel 1 (
   echo.

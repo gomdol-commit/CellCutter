@@ -747,7 +747,7 @@ def main() -> int:
     if "--selftest" in sys.argv:
         idx = sys.argv.index("--selftest")
         out = sys.argv[idx + 1] if len(sys.argv) > idx + 1 else str(DATA_HOME / "selftest.json")
-        root = sys.argv[idx + 2] if len(sys.argv) > idx + 2 else r"F:\test单细胞切割"
+        root = sys.argv[idx + 2] if len(sys.argv) > idx + 2 else os.getcwd()
         return run_selftest(root, out)
 
     port = find_port()

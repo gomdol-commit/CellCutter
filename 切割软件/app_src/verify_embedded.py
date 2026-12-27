@@ -105,8 +105,7 @@ sys._MEIPASS = sys.argv[3]
 assert cc.embedded_config_path() == Path(sys.executable).with_name("config.json")
 print("[layer] embedded defaults + APPDATA override + CLI fallback OK")
 """
-        cv2_python = Path(r"C:\ProgramData\anaconda3\python.exe")
-        layer_python = str(cv2_python) if cv2_python.is_file() else sys.executable
+        layer_python = sys.executable
         with tempfile.TemporaryDirectory(prefix="cellcutter_appdata_") as fake_appdata, \
              tempfile.TemporaryDirectory(prefix="cellcutter_no_bundle_") as empty_bundle:
             env = dict(os.environ, APPDATA=fake_appdata)

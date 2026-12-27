@@ -26,11 +26,10 @@ from verify_enhance import MIN_BYTES, find_server, post_json  # noqa: E402
 def main() -> int:
     here = Path(__file__).resolve().parent
     exe = Path(sys.argv[1]).resolve() if len(sys.argv) > 1 else (here.parent / "CellCutter" / "CellCutter.exe").resolve()
-    sample = Path(sys.argv[2]).resolve() if len(sys.argv) > 2 else Path(
-        r"F:\单细胞切割\DLD（C型）\切割\1_cell2.tif"
-    )
+    sample = Path(sys.argv[2]).resolve() if len(sys.argv) > 2 else (Path.cwd() / "1_cell2.tif").resolve()
     if not exe.is_file() or not sample.is_file():
         print("[ERROR] exe or sample not found:", exe, sample)
+        print("        usage: verify_gpu_a5000.py [CellCutter.exe] [sample_crop.tif]")
         return 2
 
     iso = Path(tempfile.mkdtemp(prefix="cellcutter_gpu_verify_"))
