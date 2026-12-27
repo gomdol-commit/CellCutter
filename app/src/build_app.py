@@ -9,8 +9,8 @@ import sys
 from pathlib import Path
 
 APP_SRC = Path(__file__).resolve().parent
-DIST = APP_SRC.parent                      # F:\切割脚本\切割软件
-CROPPER = APP_SRC.parent.parent / "切割脚本" / "cell_cropper.py"
+DIST = APP_SRC.parent                      # <repo>/app
+CROPPER = APP_SRC.parent.parent / "cli" / "cell_cropper.py"
 STAGE = APP_SRC / "_stage"
 WORK = APP_SRC / "_build_tmp"
 

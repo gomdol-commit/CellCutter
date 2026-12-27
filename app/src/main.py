@@ -34,8 +34,8 @@ else:
 
 sys.path.insert(0, str(RES_DIR))
 if not getattr(sys, "frozen", False):
-    # dev run: source tree lives in F:\切割脚本\切割脚本
-    sys.path.insert(0, str(RES_DIR.parent.parent / "切割脚本"))
+    # dev run: CLI source tree lives in <repo>/cli
+    sys.path.insert(0, str(RES_DIR.parent.parent / "cli"))
 
 DATA_HOME = Path(os.environ.get("APPDATA", str(APP_HOME))) / APP_NAME
 DATA_HOME.mkdir(parents=True, exist_ok=True)

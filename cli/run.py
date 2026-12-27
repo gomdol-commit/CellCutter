@@ -13,7 +13,7 @@ def interactive() -> int:
     print("Single-cell cropper")
     print("Drag the root folder (containing cell-line folders) here,")
     print("or paste its path, then press Enter.")
-    print("Example: D:\\data\\cells  (folder containing <cell line>\\原图\\)")
+    print("Example: D:\\data\\cells  (one subfolder per cell line, each with its own source-image subfolder)")
     print("=" * 60)
     raw = input("Root folder: ").strip().strip('"').strip("'")
     if not raw:

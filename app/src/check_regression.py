@@ -1,7 +1,7 @@
 """Regression checks for CellCutter fixes (run with the project venv python).
 
 Run:
-  .venv\\Scripts\\python.exe 切割软件\\app_src\\check_regression.py [cut_output_dir]
+  .venv\\Scripts\\python.exe app\\src\\check_regression.py [cut_output_dir]
 
   cut_output_dir is the optional cutting output folder (e.g. the `<cell line>\\切割`
   directory) scanned for multi-blue crops; when omitted, check 1 is skipped.
@@ -29,7 +29,7 @@ from PIL import Image
 
 APP = Path(__file__).resolve().parent
 ROOT = APP.parent.parent
-SRC = ROOT / "切割脚本"
+SRC = ROOT / "cli"
 CUT_DIR = Path(sys.argv[1]).resolve() if len(sys.argv) > 1 else None
 sys.path.insert(0, str(SRC))
 sys.path.insert(0, str(APP))

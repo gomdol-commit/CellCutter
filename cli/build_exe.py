@@ -8,7 +8,7 @@ import sys
 from pathlib import Path
 
 SCRIPT_DIR = Path(__file__).resolve().parent
-DIST_DIR = SCRIPT_DIR.parent / "切割软件"
+DIST_DIR = SCRIPT_DIR.parent / "app"
 WORK_DIR = SCRIPT_DIR / "_build_tmp"
 
 

@@ -7,8 +7,8 @@ _venv_app/
 _tmp_shot/
 
 # Build artifacts / packaged output (large binaries, not source)
-切割软件/CellCutter/*
-!切割软件/CellCutter/CellCutter.exe
+app/CellCutter/*
+!app/CellCutter/CellCutter.exe
 _internal/
 dist/
 build/

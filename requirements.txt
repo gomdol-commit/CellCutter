@@ -1,5 +1,5 @@
 # CellCutter dependencies - Python 3.12.3, Windows x64
-# Captured from the build venv F:\切割脚本\_venv_app (2026-12-27)
+# Captured from the local build venv (_venv_app, 2026-12-27)
 # Install:  python -m pip install -r requirements.txt
 # Note: opencv-contrib-python must be 4.11.x (5.x dnn_superres no longer reads TF .pb)
 
