@@ -1,0 +1,42 @@
+# CellCutter dependencies - Python 3.12.3, Windows x64
+# Captured from the build venv F:\切割脚本\_venv_app (2026-12-27)
+# Install:  python -m pip install -r requirements.txt
+# Note: opencv-contrib-python must be 4.11.x (5.x dnn_superres no longer reads TF .pb)
+
+# GUI + runtime
+pywebview==6.2.1
+bottle==0.13.5
+proxy_tools==0.1.0
+pythonnet==3.2.1
+clr_loader==0.3.1
+pywin32-ctypes==0.2.3
+cffi==2.1.1
+pycparser==3.12
+
+# Image processing
+numpy==2.5.5
+pillow==13.0.0
+opencv-contrib-python==4.11.0.86
+scipy==1.18.1
+
+# HD enhancement (LapSRN ONNX, CUDA/cuDNN runtime DLLs)
+onnx==1.18.0
+onnxruntime-gpu==1.26.0
+nvidia-cublas-cu12==12.9.2.10
+nvidia-cuda-nvrtc-cu12==12.9.86
+nvidia-cuda-runtime-cu12==12.9.79
+nvidia-cudnn-cu12==9.29.0.40
+nvidia-cufft-cu12==11.4.1.4
+nvidia-curand-cu12==10.3.10.19
+nvidia-nvjitlink-cu12==12.9.86
+protobuf==7.37.1
+flatbuffers==26.12.11
+
+# Packaging (PyInstaller --onedir)
+pyinstaller==6.22.3
+pyinstaller-hooks-contrib==2026.11
+altgraph==0.17.5
+pefile==2024.8.26
+packaging==26.4
+setuptools==84.2.1
+typing_extensions==4.16.0
