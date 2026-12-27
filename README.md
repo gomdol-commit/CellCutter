@@ -28,6 +28,10 @@ CellCutter takes 1024×1024 dual-channel fluorescence originals (blue = nucleus,
 |---|---|
 | ![enhance](docs/screenshots/enhance.png) | ![config](docs/screenshots/config.png) |
 
+**Cropping demo — multi-cell original → single-cell crops**
+
+![Cropping demo: one multi-cell original cut into 8 single-cell crops](docs/screenshots/cropping_demo.png)
+
 **Enhancement before / after**
 
 ![enhancement before and after](docs/screenshots/enhance_compare.png)
@@ -50,7 +54,7 @@ app/               Desktop app
   CellCutter\      Packaged onedir bundle (only CellCutter.exe is tracked in git;
                    the ~4 GB _internal\ folder is git-ignored — rebuild it locally)
 docs/
-  MANUAL.md        Full user manual (v13.1)
+  MANUAL.md        Full user manual (v13.2)
   screenshots/     UI captures & enhancement comparison
 requirements.txt   Pinned Python dependencies (Python 3.12, Windows x64)
 ```
@@ -110,7 +114,7 @@ Output files are named `<original>_cell<N>.tif` and never overwrite existing fil
 
 ## Documentation
 
-- **[docs/MANUAL.md](docs/MANUAL.md)** — full manual: directory layout, all 13 filtering rules, the complete parameter table, HD enhancement pipeline, rebuild & acceptance instructions, and FAQ (v13.1).
+- **[docs/MANUAL.md](docs/MANUAL.md)** — full manual: directory layout, all 13 filtering rules, the complete parameter table, HD enhancement pipeline, rebuild & acceptance instructions, and FAQ (v13.2).
 
 ## Contributors
 

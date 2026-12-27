@@ -1,6 +1,6 @@
 # Single-Cell Auto Cropper — User Manual
 
-> Version: v13.1 (2026-12-27)  ·  Project root: `F:\切割脚本\`  ·  Platform: Windows 10/11 64-bit
+> Version: v13.2 (2026-12-27)  ·  Project root: `F:\切割脚本\`  ·  Platform: Windows 10/11 64-bit
 
 ---
 
@@ -124,6 +124,10 @@ Or double-click `F:\切割脚本\cli\run_crop.bat` and drag the root folder in w
 ---
 
 ## 5. Output rules
+
+Example: one 1024×1024 multi-cell original (left) → the 8 single-cell crops produced from it (right).
+
+![Cropping demo](screenshots/cropping_demo.png)
 
 1. **File name**: `<original number>_cell<index>.tif`; index starts at 1, ordered by nucleus centroid top-to-bottom then left-to-right.
 2. **Output location**: `<root>\<cell line>\切割\`; the program **never overwrites an existing file** (it skips and records a log line).
