@@ -1,6 +1,6 @@
 # Single-Cell Auto Cropper — User Manual
 
-> Version: v13.3 (2026-12-27)  ·  Project root: the repository root (clone anywhere)  ·  Platform: Windows 10/11 64-bit
+> Version: v13.4 (2026-12-27)  ·  Project root: the repository root (clone anywhere)  ·  Platform: Windows 10/11 64-bit
 
 ---
 
@@ -193,7 +193,7 @@ Effective precedence (later overrides earlier): **built-in `DEFAULT_CONFIG` → 
 
 | Layer | File | Written by | Takes effect |
 |---|---|---|---|
-| Default config file | APP: `CellCutter\_internal\config.json` (embedded at build time from `F:\切割脚本\app\config.json`); source/CLI: `F:\切割脚本\cli\config.json` | build or hand edit | APP needs a rebuild; source/CLI immediate |
+| Default config file | APP: `CellCutter\_internal\config.json` (embedded at build time from `app\config.json`); source/CLI: `cli\config.json` | build or hand edit | APP needs a rebuild; source/CLI immediate |
 | User override layer | `%APPDATA%\CellCutterApp\config.json` | APP «参数设置» → «保存并生效» | immediate, persists across restarts, shared by APP and source/CLI |
 
 «保存并生效» writes only **keys that differ from the built-in defaults** into the user layer, so future default upgrades are never masked by an old snapshot. Unknown keys are ignored; missing keys fall back to the built-in default. To restore one parameter, delete its key from the user layer (or write `{}` to restore all).
@@ -252,10 +252,10 @@ The «高清增强» page enhances `<root>\<cell line>\切割\*.tif` image by im
 - «加速模式» on the «高清增强» page: `auto` prefers GPU, silently falls back to CPU when CUDA is unavailable; `cpu` forces CPU; `gpu` forces GPU (clear error when the driver is insufficient — never a silent downgrade). The page status and the `--selftest` JSON report the current backend (`GPU (CUDA)` / `CPU (ONNX)` / `CPU (OpenCV)`).
 - **onedir folder shape**: the whole `CellCutter\` folder is about **4.0 GB** (`CellCutter.exe` 9.4 MB + `_internal\` with every dependency); **no unpacking to `%TEMP%`, zero temporary leftovers**; startup ≈ 11 s (including folder scan and ORT init; the old onefile took 43 s). A rebuild takes ≈ 8 minutes.
   - Distribution must carry the whole `CellCutter\` folder; copying only `CellCutter.exe` will not run.
-  - The old 2.76 GB single-file exe is archived in `app\_backup_20261226_2335\` — do not use it (it fills the system drive).
+  - An earlier 2.76 GB single-file (onefile) build was retired and its archive deleted — do not reintroduce onefile for the desktop app (it unpacks the whole bundle to `%TEMP%` on every start).
 - **A5000 real-machine result (2026-12-27)**: on a real RTX A5000 machine, launching `app\CellCutter\CellCutter.exe` directly, the «高清增强» page showed backend `GPU (CUDA)` and a real enhancement run completed on the GPU. To re-verify or capture timing on another machine:
   ```bat
-  python F:\切割脚本\app\src\verify_gpu_a5000.py F:\切割脚本\app\CellCutter\CellCutter.exe F:\单细胞切割\DLD（C型）\切割\1_cell2.tif
+  .venv\Scripts\python.exe app\src\verify_gpu_a5000.py app\CellCutter\CellCutter.exe "D:\data\cells\DLD（C型）\切割\1_cell2.tif"
   ```
   The script runs an onedir self-test + a real enhancement in an isolated folder, checks the backend is `GPU (CUDA)`, per-image time ≤2 s, output >5 MB, and writes `app\verify_gpu_a5000.json`.
 
@@ -274,7 +274,7 @@ The comparison-report feature has been removed; results are simply in `<root>\<c
 1. **Run log**: the GUI «运行切割» live log lists per-image cropped and skipped counts; the CLI console prints `auto=… skipped=…` per image.
 2. **Gallery**: the GUI «结果浏览» page shows thumbnails per cell line, click to enlarge; every crop should contain exactly one blue nucleus.
 3. **Single-nucleus hard gate**: the output image's blue channel must have exactly one connected component ≥300 px (second/largest < 5%), otherwise the crop is never written; verify with `app\src\check_regression.py` (pass the `切割` folder path as the argument, e.g. `...\DLD(C型)\切割`).
-4. **Old comparison reports**: historical `F:\切割脚本\报告` were archived to `F:\切割脚本\_tmp_shot\backup_20261225\报告` and no longer participate in runs.
+4. **Legacy comparison reports**: the comparison-report feature was removed, and any `报告` folder left over from older versions no longer takes part in runs.
 5. **Job log**: `%APPDATA%\CellCutterApp\job.log` records start/finish/error times per image — if a job seems stuck, read the last line.
 
 ---
@@ -319,6 +319,8 @@ The script invokes PyInstaller to produce `app\CellCropper.exe` and copies `conf
 app\CellCropper.exe --help
 ```
 
+> `CellCropper.exe` is the only `--onefile` build left in this repo: it is a small console CLI with no CUDA/ONNX runtime, so it does not carry the unpack cost of the desktop bundle. The desktop app `CellCutter` is always built `--onedir`; never switch it back to onefile.
+
 ### 10.2 Desktop APP `CellCutter\`
 
 ```bat
@@ -336,17 +338,14 @@ app\CellCropper.exe --help
   .venv\Scripts\python.exe app\src\verify_enhance.py app\CellCutter\CellCutter.exe app\config.json "D:\data\cells" "D:\data\cells\DLD（C型）\切割\1_cell2.tif"
   ```
   The first copies the whole `CellCutter\` folder into an isolated directory, runs `--selftest`, compares the embedded config with `config.json` key by key and verifies the APPDATA override layer; the second additionally verifies the embedded LapSRN model, a real enhancement output >5 MB, that a second run does not overwrite files, and the «高清增强» page position in the navigation. You can also run `app\CellCutter\CellCutter.exe --selftest selftest.json "D:\data\cells"` and check `"ok": true`, `"enhance_model_ready": true`, `"enhance_onnx_ready": true` and `"enhance_backend_label"`. On an A5000 workstation run `verify_gpu_a5000.py` to capture GPU timing and write the pass/fail record (the `GPU (CUDA)` backend itself was verified on a real A5000 on 2026-12-27).
-- Common packaging pitfalls: (1) `_ctypes` needs `Library\bin\ffi-8.dll` / `ffi-7.dll` (`build_app.py` searches the Python folder and common Anaconda/Miniconda paths automatically and adds them with `--add-binary`; missing → clear error); (2) system matplotlib must not leak in (excluded with `--exclude-module`); (3) OpenCV 5.1's `dnn_superres` only accepts ONNX and cannot read TF `.pb`, hence pinned to 4.11; (4) OpenCV 4.11 on Windows cannot open model files under non-ASCII paths, so `enhance.py` first copies the model to an ASCII path in the system temp folder; (5) in onedir `sys._MEIPASS` points to `CellCutter\_internal`, and the embedded config / models / CUDA DLLs rely on it — distribute the whole folder; (6) `ort.get_available_providers()` listing CUDA only means the DLLs exist, not that the driver works — `enhance.py` probes with a 69-byte minimal ONNX graph to avoid false GPU positives; (7) CUDA DLLs live in `_internal\onnxruntime\capi` next to the ORT provider and are loaded via `os.add_dll_directory` + `ort.preload_dlls`; (8) a fully self-contained onefile exe (2.76 GB) was tried and abandoned: every start unpacked about 3.94 GB to `%TEMP%`, abnormal exits left it behind and filled the 200 GB system drive (archived in `_backup_20261226_2335\`).
+- Common packaging pitfalls: (1) `_ctypes` needs `Library\bin\ffi-8.dll` / `ffi-7.dll` (`build_app.py` searches the Python folder and common Anaconda/Miniconda paths automatically and adds them with `--add-binary`; missing → clear error); (2) system matplotlib must not leak in (excluded with `--exclude-module`); (3) OpenCV 5.1's `dnn_superres` only accepts ONNX and cannot read TF `.pb`, hence pinned to 4.11; (4) OpenCV 4.11 on Windows cannot open model files under non-ASCII paths, so `enhance.py` first copies the model to an ASCII path in the system temp folder; (5) in onedir `sys._MEIPASS` points to `CellCutter\_internal`, and the embedded config / models / CUDA DLLs rely on it — distribute the whole folder; (6) `ort.get_available_providers()` listing CUDA only means the DLLs exist, not that the driver works — `enhance.py` probes with a 69-byte minimal ONNX graph to avoid false GPU positives; (7) CUDA DLLs live in `_internal\onnxruntime\capi` next to the ORT provider and are loaded via `os.add_dll_directory` + `ort.preload_dlls`; (8) a fully self-contained onefile exe (2.76 GB) was tried and abandoned: every start unpacked about 3.94 GB to `%TEMP%`, abnormal exits left it behind and filled the 200 GB system drive.
 
 ---
 
 ## 11. FAQ
 
 **Q: I want to crop again, but the program says files exist and skips them?**
-A: By design it never overwrites existing files. First rename the cell line's `切割` folder (e.g. `切割_old`) or move it to `F:\切割脚本\_old_outputs_xxx`, then rerun. **Do not delete — archiving lets you roll back.**
-
-**Q: Can the historical archive folders `_old_outputs_v1 … v11` be deleted?**
-A: Yes. They are just old-output backups from earlier reruns; once the new results look right, delete them in Explorer.
+A: By design it never overwrites existing files. First rename the cell line's `切割` folder (e.g. `切割_old`) or move it out of the data root (e.g. `D:\data\_old_outputs_xxx`), then rerun. **Do not delete — archiving lets you roll back.**
 
 **Q: Why was a particular cell not cropped?**
 A: The `comparison_summary.csv` report was removed together with the comparison-report feature; the run log shows cropped/skipped counts per original. To see which rule rejected it, temporarily inspect the `skipped` values of `crop_original()` in the source (`too_few_mitochondria_in_crop`, `mito_not_surrounding`, `merged_multilobed_nucleus`, `multiple_blue_nuclei`, `irregular_nucleus`, …). All thresholds are in the §7 table and can be tuned.

@@ -37,7 +37,7 @@ _MIN_ONNX_PROBE = bytes.fromhex(
 
 
 def _bundle_base() -> Path:
-    """Extraction root in a onefile build, or app_src/ in development."""
+    """Bundle root in a frozen (onedir) build, or app/src/ in development."""
     return Path(getattr(sys, "_MEIPASS", Path(__file__).resolve().parent))
 
 
@@ -52,7 +52,7 @@ def onnx_model_path() -> Path:
 
 
 def prepare_runtime_dlls() -> None:
-    """Make bundled CUDA/cuDNN DLLs discoverable in a PyInstaller onefile build."""
+    """Make bundled CUDA/cuDNN DLLs discoverable in a frozen build (onedir _internal)."""
     meipass = getattr(sys, "_MEIPASS", None)
     if not meipass:
         return

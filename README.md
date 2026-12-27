@@ -4,7 +4,7 @@ Single-cell fluorescence image cropper & HD enhancer for Windows.
 
 CellCutter takes 1024×1024 dual-channel fluorescence originals (blue = nucleus, red = mitochondria) and automatically cuts them into fixed-size single-cell images — one nucleus plus the mitochondria that belong to it. It ships as a dark-themed desktop app (Edge app-mode window) with a matching command-line tool, and adds a LapSRN ×8 super-resolution pass with optional NVIDIA GPU acceleration.
 
-![Overflow: overview](docs/screenshots/overview.png)
+![CellCutter overview](docs/screenshots/overview.png)
 
 ## Features
 
@@ -54,7 +54,7 @@ app/               Desktop app
   CellCutter\      Packaged onedir bundle (only CellCutter.exe is tracked in git;
                    the ~4 GB _internal\ folder is git-ignored — rebuild it locally)
 docs/
-  MANUAL.md        Full user manual (v13.3)
+  MANUAL.md        Full user manual (v13.4)
   screenshots/     UI captures, cropping demo & enhancement comparison
 examples/
   DLD（C型）/      Minimal sample: 原图\101.tif + its 8 reference crops in 切割\
@@ -118,7 +118,7 @@ Output files are named `<original>_cell<N>.tif` and never overwrite existing fil
 
 ## Documentation
 
-- **[docs/MANUAL.md](docs/MANUAL.md)** — full manual: directory layout, all 13 filtering rules, the complete parameter table, HD enhancement pipeline, rebuild & acceptance instructions, and FAQ (v13.3).
+- **[docs/MANUAL.md](docs/MANUAL.md)** — full manual: directory layout, all 13 filtering rules, the complete parameter table, HD enhancement pipeline, rebuild & acceptance instructions, and FAQ (v13.4).
 
 ## Contributors
 

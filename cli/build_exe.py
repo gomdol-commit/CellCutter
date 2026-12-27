@@ -1,4 +1,9 @@
-"""Build the standalone CellCropper.exe with PyInstaller."""
+"""Build the standalone CellCropper.exe with PyInstaller.
+
+Note: this console CLI is the one intentional ``--onefile`` build in this repo
+(no CUDA/ONNX runtime, small output). The desktop app (``app/src/build_app.py``)
+is always built ``--onedir``.
+"""
 
 from __future__ import annotations
 
