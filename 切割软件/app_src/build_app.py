@@ -15,6 +15,31 @@ STAGE = APP_SRC / "_stage"
 WORK = APP_SRC / "_build_tmp"
 
 
+def find_libffi_dlls() -> list[Path]:
+    """Locate the libffi DLLs needed by CPython's _ctypes extension."""
+    roots = [
+        Path(sys.base_prefix),
+        Path(sys.prefix),
+        Path(sys.executable).resolve().parent,
+        Path(r"C:\ProgramData\anaconda3"),
+        Path(r"C:\ProgramData\miniconda3"),
+        Path.home() / "anaconda3",
+        Path.home() / "miniconda3",
+    ]
+    out: list[Path] = []
+    for name in ("ffi-8.dll", "ffi-7.dll"):
+        for root in roots:
+            for sub in (Path("Library") / "bin", Path("DLLs"), Path(".")):
+                cand = root / sub / name
+                if cand.is_file():
+                    out.append(cand)
+                    break
+            else:
+                continue
+            break
+    return out
+
+
 def main() -> int:
     if not CROPPER.is_file():
         print("[ERROR] cell_cropper.py not found:", CROPPER)
@@ -35,6 +60,12 @@ def main() -> int:
     cuda_dlls = sorted((site_pkgs / "nvidia").rglob("*.dll")) if site_pkgs else []
     if not cuda_dlls:
         print("[ERROR] CUDA/cuDNN runtime DLLs not found in site-packages")
+        return 1
+    ffi_dlls = find_libffi_dlls()
+    if not any(d.name == "ffi-8.dll" for d in ffi_dlls):
+        print("[ERROR] libffi DLL not found: ffi-8.dll is required by _ctypes.")
+        print("        Install Anaconda/Miniconda, or ensure ffi-8.dll exists under")
+        print("        <python>\\Library\\bin (searched sys.base_prefix, sys.prefix, common conda paths).")
         return 1
     shutil.copy2(APP_SRC / "main.py", STAGE / "main.py")
     shutil.copy2(APP_SRC / "enhance.py", STAGE / "enhance.py")
@@ -63,8 +94,6 @@ def main() -> int:
         "--add-data", f"{STAGE / 'config.json'};.",
         "--add-data", f"{STAGE / 'models' / 'LapSRN_x8.pb'};models",
         "--add-data", f"{STAGE / 'models' / 'LapSRN_x8.onnx'};models",
-        "--add-binary", r"C:\ProgramData\anaconda3\Library\bin\ffi-8.dll;.",
-        "--add-binary", r"C:\ProgramData\anaconda3\Library\bin\ffi-7.dll;.",
         "--collect-all", "onnxruntime",
         "--hidden-import", "onnxruntime.capi.onnxruntime_pybind11_state",
         "--collect-all", "webview",
@@ -80,6 +109,8 @@ def main() -> int:
         "--exclude-module", "PyQt6",
         str(STAGE / "main.py"),
     ]
+    for dll in ffi_dlls:
+        cmd.extend(["--add-binary", f"{dll};."])
     for dll in cuda_dlls:
         if dll.name.endswith(".alt.dll"):
             continue
